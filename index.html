@@ -205,6 +205,7 @@ body.side main{margin-right:440px}
 .tcu{background:conic-gradient(#e5484d,#f5d90a,#30a46c,#3e63dd,#8e4ec6,#e5484d)}
 .tcu input{opacity:0;width:100%;height:100%;border:0;padding:0;cursor:pointer}
 .cdef{display:grid;gap:4px;font-size:13px;color:var(--mut);margin-top:12px}
+.cdef input{background:var(--bg);border:1px solid var(--ln);border-radius:6px;padding:9px 10px;font-size:16px;color:var(--ink);width:100%}
 .cdef select{background:var(--bg);border:1px solid var(--ln);border-radius:6px;padding:9px 10px;font-size:16px;color:var(--ink);width:100%}
 .fm .sw{padding:0;grid-template-columns:repeat(12,1fr);gap:6px}
 .prl{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--mut)}
@@ -316,6 +317,11 @@ body.side main{margin-right:0}
     <hr>
     <h2>Sauvegarde</h2>
     <div class="acts"><button class="btn" id="imBtn">Importer</button><button class="btn" id="exBtn">Exporter</button><button class="btn" id="rcBtn">Recalculer les couleurs</button></div>
+    <hr>
+    <h2>Tags automatiques</h2>
+    <p>Déduits du nom et de la marque. Avec une clé Claude, l’IA regarde aussi la photo (quelques centimes pour tout le book).</p>
+    <label class="cdef">Clé API Claude · reste sur cet appareil<input id="aiKey" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-…"></label>
+    <div class="acts" style="margin-top:10px"><button class="btn" id="tgBtn">Taguer toutes les fiches</button></div>
     <hr>
     <p class="thl" style="margin-top:4px">Accentuation</p>
     <div id="thA" class="th"></div>
@@ -543,7 +549,7 @@ const drawEd=()=>{
 const safe=u=>/^https?:\/\//i.test(u||'');
 const open=(it)=>{cur=it||null;draft=it?{...it,colors:[...it.colors],tags:[...it.tags]}:{id:'n'+Date.now(),cat:F.cat===NOCAT?'':F.cat||defCat(),name:'',brand:'',price:0,tags:[],link:'',note:'',colors:[],img:''};
   $('fName').value=draft.name;$('fBrand').value=draft.brand;fillCatSel();$('fCat').value=draft.cat;$('ncW').hidden=true;$('fNewCat').value='';$('fTags').value=draft.tags.join(', ');$('fLink').value=draft.link;$('fNote').value=draft.note;drawEd();snap=edState();asked=false;const d=$('dlg');d.classList.remove('out');clearTimeout(edT);d.scrollTop=0;if(!d.open){d.show();document.body.classList.add('side');requestAnimationFrame(()=>setTrack(0,false))}};
-const photo=async f=>{if(!f||!f.type.startsWith('image/'))return;try{const r=await analyse(f);draft.img=await storeImg(r.img);draft.colors=r.colors;if(!$('fName').value)$('fName').value=f.name.replace(/\.[^.]+$/,'').replace(/[-_]+/g,' ');drawEd()}catch(e){toast('Impossible de lire cette photo. Essaie un JPG, un PNG ou un GIF.')}};
+const photo=async f=>{if(!f||!f.type.startsWith('image/'))return;try{const r=await analyse(f);draft.img=await storeImg(r.img);draft.colors=r.colors;if(!$('fName').value)$('fName').value=f.name.replace(/\.[^.]+$/,'').replace(/[-_]+/g,' ');drawEd();if(!extBusy)suggestTags()}catch(e){toast('Impossible de lire cette photo. Essaie un JPG, un PNG ou un GIF.')}};
 let fileMode='bulk';
 $('pz').onclick=()=>{fileMode='edit';$('file').click()};
 $('pz').ondragover=e=>{e.preventDefault()};
@@ -745,6 +751,66 @@ const delCat=A=>{if(A==null)return;const now=Date.now(),gone=items.filter(i=>i.c
   ucats=mergeCats(ucats,[{n:A,u:now,o:m.o,del:1}]);if(defc.n===A)defc={n:'',u:0};const here=F.cat===A;catDel=null;save();render();if(here)goTo(0,false);drawCats(1);
   const k=gone.length;toast(k?`« ${A} » et ${k>1?`ses ${k} fiches supprimées`:'sa fiche supprimée'}`:`Catégorie « ${A} » supprimée`,()=>{const t=Date.now();
     tomb=tomb.filter(x=>!ids.has(x.id));items=[...gone.map(i=>({...i,u:t})),...items];ucats=mergeCats(ucats,[{n:A,u:t,o:m.o}]);save();render();drawCats(1)})};
+// ---- automatic tags ----
+// 1) rules: words in the name, brand, link or note -> short French tags (free, instant)
+const TAGR=[
+ ['sac','\\b(sacs?|bag|tote|cabas|besace|sacoche|satchel|pochette|pouch|clutch)\\b'],['sac à dos','\\b(sac a dos|backpack|rucksack)\\b'],
+ ['veste','\\b(vestes?|jacket|blouson|bomber|parka|overshirt)\\b'],['manteau','\\b(manteaux?|coat|trench|caban)\\b'],
+ ['chemise','\\b(chemises?|shirt|surchemise)\\b'],['t-shirt','\\b(t-?shirts?|tee|tees)\\b'],['pull','\\b(pulls?|sweaters?|knit|cardigan|maille|jumper)\\b'],
+ ['sweat','\\b(sweats?|sweatshirt|hoodie|hoody)\\b'],['pantalon','\\b(pantalons?|trousers?|pants|chino|cargo)\\b'],['jean','\\b(jeans?|denim)\\b'],
+ ['short','\\b(shorts?|bermuda)\\b'],['robe','\\b(robes?|dress)\\b'],['jupe','\\b(jupes?|skirt)\\b'],['maillot','\\b(maillots?|jersey|kit)\\b'],
+ ['sneakers','\\b(sneakers?|baskets?|trainers?)\\b'],['bottes','\\b(bottes?|boots?|bottines?)\\b'],['sandales','\\b(sandales?|sandals?|claquettes?|slides?|mules?)\\b'],
+ ['mocassins','\\b(mocassins?|loafers?|derbies|derby|richelieu)\\b'],['montre','\\b(montres?|watch|watches|chronographe?)\\b'],
+ ['lunettes','\\b(lunettes?|sunglasses|glasses|eyewear)\\b'],['bijou','\\b(bijoux?|bague|ring|collier|necklace|bracelet|boucles? d.oreilles?|earrings?|pendentif)\\b'],
+ ['casquette','\\b(casquettes?|cap|caps)\\b'],['bonnet','\\b(bonnets?|beanie)\\b'],['chapeau','\\b(chapeaux?|hat|bob|bucket)\\b'],
+ ['ceinture','\\b(ceintures?|belt)\\b'],['portefeuille','\\b(portefeuilles?|wallet|porte-?cartes?|cardholder)\\b'],['écharpe','\\b(echarpes?|scarf|foulard)\\b'],
+ ['parfum','\\b(parfums?|perfume|fragrance|eau de (toilette|parfum)|bougie|candle)\\b'],['lampe','\\b(lampes?|lamp|luminaire|suspension|applique|lighting)\\b'],
+ ['chaise','\\b(chaises?|chair|fauteuil|armchair|tabouret|stool)\\b'],['table','\\b(tables?|bureau|desk)\\b'],['canapé','\\b(canape|sofa|couch)\\b'],
+ ['vase','\\b(vases?)\\b'],['vaisselle','\\b(mugs?|tasses?|cup|bol|bowl|assiettes?|plates?|verres? a|carafe|theiere)\\b'],
+ ['affiche','\\b(affiches?|posters?|print|serigraphie)\\b'],['livre','\\b(livres?|book|magazine|zine)\\b'],['papeterie','\\b(carnets?|notebook|stylos?|pen|agenda|planner)\\b'],
+ ['audio','\\b(casque|headphones?|ecouteurs?|earbuds?|enceintes?|speaker|platine|turntable|radio)\\b'],['photo','\\b(appareil photo|camera|objectif|lens|polaroid|instax|leica)\\b'],
+ ['clavier','\\b(claviers?|keyboard|keycaps?)\\b'],['tech','\\b(ipod|iphone|ipad|macbook|laptop|console|gameboy|nintendo|gadget|e-?ink|ecran|display)\\b'],
+ ['vélo','\\b(velos?|bike|bicycle|cycling)\\b'],['couteau','\\b(couteaux?|knife|opinel|canif)\\b'],['linge','\\b(serviettes?|towel|draps?|housse|plaid|coussin|cushion|tapis|rug)\\b'],
+ ['cuir','\\b(cuir|leather|daim|suede|nubuck)\\b'],['laine','\\b(laine|wool|merino|mohair|alpaga|alpaca)\\b'],['cachemire','\\b(cachemire|cashmere)\\b'],
+ ['lin','\\b(lin|linen)\\b'],['coton','\\b(coton|cotton)\\b'],['soie','\\b(soie|silk)\\b'],['velours','\\b(velours|velvet|corduroy)\\b'],['nylon','\\b(nylon|ripstop|cordura|x-?pac)\\b'],
+ ['bois','\\b(bois|wood|wooden|chene|oak|noyer|walnut)\\b'],['métal','\\b(metal|acier|steel|aluminium|aluminum|titane|titanium|laiton|brass|chrome)\\b'],
+ ['céramique','\\b(ceramiques?|ceramic|gres|porcelaine|porcelain|terre cuite)\\b'],['verre','\\b(verre|glass)\\b'],['marbre','\\b(marbre|marble|travertin)\\b'],
+ ['vintage','\\b(vintage|retro|seconde main|archive|90s|80s|70s|y2k)\\b'],['outdoor','\\b(outdoor|trail|randonnee|hiking|gore-?tex|technique)\\b'],
+ ['édition limitée','\\b(edition limitee|limited edition|limited|collab|x )\\b']
+].map(([t,r])=>[t,new RegExp(r,'i')]);
+const ruleTags=it=>{const h=' '+norm([it.name,it.brand,it.note,(it.link||'').replace(/[\/_.?=&-]+/g,' ')].join(' '))+' ';return TAGR.filter(([,r])=>r.test(h)).map(([t])=>t)};
+const mergeTags=(a,b,max=8)=>[...new Set([...a,...b].map(t=>String(t).trim().toLowerCase()).filter(Boolean))].slice(0,max);
+// 2) Claude on the photo, with the user's own key (kept in this browser only, never synced)
+const AIK='mb-ai-key';const aiKey=()=>{try{return localStorage.getItem(AIK)||''}catch(e){return ''}};
+const small=async blob=>{const bm=await createImageBitmap(blob);const sc=Math.min(1,512/Math.max(bm.width,bm.height));const c=document.createElement('canvas');c.width=Math.round(bm.width*sc);c.height=Math.round(bm.height*sc);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);bm.close&&bm.close();return c.toDataURL('image/jpeg',.82).split(',')[1]};
+let aiWarned=false;
+const aiTags=async(it,blob)=>{const key=aiKey();if(!key)return null;
+  const content=[];if(blob){try{content.push({type:'image',source:{type:'base64',media_type:'image/jpeg',data:await small(blob)}})}catch(e){}}
+  content.push({type:'text',text:`Fiche d'un moodboard d'inspiration.\nNom : ${it.name||'—'}\nMarque : ${it.brand||'—'}\nCatégorie : ${it.cat||'—'}\nTags déjà présents : ${(it.tags||[]).join(', ')||'aucun'}\n\nPropose 3 à 6 tags courts en français, en minuscules, pour retrouver cet objet : type d'objet, matière, style, époque ou usage. Pas de couleur (déjà gérée), pas la marque, pas la catégorie, pas de tag déjà présent.`});
+  const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2026-10-21','anthropic-dangerous-direct-browser-access':'true'},
+    body:JSON.stringify({model:'claude-haiku-5-5',max_tokens:4000,output_config:{effort:'low',format:{type:'json_schema',schema:{type:'object',properties:{tags:{type:'array',items:{type:'string'}}},required:['tags'],additionalProperties:false}}},messages:[{role:'user',content}]})});
+  if(!r.ok){if((r.status===401||r.status===403)&&!aiWarned){aiWarned=true;toast('Clé Claude refusée. Vérifie-la dans les Réglages.')}throw new Error('api '+r.status)}
+  const m=await r.json();if(m.stop_reason==='refusal')return null;const tb=(m.content||[]).find(b=>b.type==='text');if(!tb)return null;
+  try{const t=JSON.parse(tb.text).tags;return Array.isArray(t)?t.filter(x=>typeof x==='string'&&x.length<=30).slice(0,6):null}catch(e){return null}};
+// new fiche in the editor: rules at once, Claude in the background (merged when it answers, if the same fiche is still open)
+let tagRun=0;
+const suggestTags=async()=>{if(cur||!draft)return;const id=draft.id,run=++tagRun;
+  const it={name:$('fName').value,brand:$('fBrand').value,note:$('fNote').value,link:$('fLink').value,cat:$('fCat').value,tags:$('fTags').value.split(',').map(t=>t.trim()).filter(Boolean)};
+  const add=t=>{if(!draft||draft.id!==id||run!==tagRun)return;const now=$('fTags').value.split(',').map(x=>x.trim()).filter(Boolean);$('fTags').value=mergeTags(now,t).join(', ')};
+  add(ruleTags(it));
+  if(!aiKey())return;try{const b=draft.img?await blobOf(draft):null;const t=await aiTags({...it,tags:$('fTags').value.split(',').map(x=>x.trim()).filter(Boolean)},b);if(t)add(t)}catch(e){}};
+// all fiches: rules for every fiche, Claude for those with a photo when a key is set (undoable)
+const tagAll=async()=>{const b=$('tgBtn');if(b.disabled)return;b.disabled=true;const old=new Map();let n=0,k=0,fail=0;const key=aiKey();
+  const save1=(it,t)=>{const nt=mergeTags(it.tags,t);if(nt.join()!==it.tags.join()){if(!old.has(it.id))old.set(it.id,it.tags);it.tags=nt;it.u=Date.now();n++}};
+  for(const it of items)save1(it,ruleTags(it));
+  if(key){const L=items.filter(i=>i.img);let i=0;
+    const work=async()=>{while(i<L.length){const it=L[i++];b.textContent=`Tags IA… ${++k}/${L.length}`;try{const t=await aiTags(it,await blobOf(it));if(t)save1(it,t)}catch(e){fail++;if(fail>4&&!k)break}}};
+    await Promise.all([work(),work(),work()])}
+  b.disabled=false;b.textContent='Taguer toutes les fiches';if(n){save();render()}
+  toast(n?`Tags ajoutés sur ${n} fiche${n>1?'s':''}`:'Aucun nouveau tag',n?()=>{const t=Date.now();for(const it of items)if(old.has(it.id)){it.tags=old.get(it.id);it.u=t}save();render()}:null)};
+$('tgBtn').onclick=tagAll;
+$('aiKey').value=aiKey();
+$('aiKey').addEventListener('change',e=>{const v=e.target.value.trim();try{v?localStorage.setItem(AIK,v):localStorage.removeItem(AIK)}catch(err){}aiWarned=false;toast(v?'Clé Claude enregistrée sur cet appareil':'Clé Claude retirée')});
 // re-run colour detection on every fiche photo (undoable)
 const blobOf=async it=>!it.img?null:it.img.startsWith('h:')?imgGet(it.img.slice(2)):toBlob(it.img);
 const recolor=async()=>{const b=$('rcBtn');if(b.disabled)return;b.disabled=true;const old=new Map();let n=0,k=0;const L=items.filter(i=>i.img);
@@ -785,12 +851,13 @@ const UI={
   exBtn:()=>exportFile().catch(()=>toast('L’export n’a pas abouti.'))};
 // ---- Chrome extension: fiches sent from another tab arrive here (image, name, brand, link, price) ----
 const tierOf=p=>!(p>0)?0:p<50?1:p<150?2:p<500?3:4;
-const extQ=[];let extT=null;
-const extNext=async()=>{if(!extQ.length||$('dlg').open)return;const d=extQ.shift();open();
+const extQ=[];let extT=null,extBusy=false;
+const extNext=async()=>{if(!extQ.length||$('dlg').open)return;const d=extQ.shift();open();extBusy=true;
   try{if(typeof d.img==='string'&&d.img.startsWith('data:image/')){const b=await toBlob(d.img);await photo(new File([b],'',{type:b.type}))}
     else if(/^https?:/i.test(d.img||'')){const f=await fromUrl(d.img);if(f)await photo(f);else{draft.img=d.img;draft.colors=[];drawEd()}}}catch(e){}
   if(d.name)$('fName').value=String(d.name).slice(0,120);if(d.brand)$('fBrand').value=String(d.brand).slice(0,60);
   if(/^https?:/i.test(d.link||''))$('fLink').value=d.link;const t=tierOf(+d.price);if(t){draft.price=t;drawEd()}
+  extBusy=false;suggestTags();
   window.postMessage({type:'monbook-added'},location.origin)};
 addEventListener('message',e=>{if(e.source!==window||!e.data)return;
   if(e.data.type==='monbook-ping')window.postMessage({type:'monbook-ready'},location.origin);
