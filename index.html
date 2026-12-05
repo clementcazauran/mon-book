@@ -144,7 +144,7 @@ main{display:flex;flex-direction:column;height:100%;overflow:hidden;position:rel
 .pager{flex:1;overflow:hidden;position:relative;touch-action:pan-y}
 .track{display:flex;height:100%;will-change:transform}
 .panel{flex:0 0 100%;width:100%;height:100%;overflow-y:auto;overflow-x:hidden;padding:16px 20px 100px;overscroll-behavior-y:contain}
-.wall{columns:220px;column-gap:12px}
+.wall{columns:var(--dw,220px);column-gap:12px}
 .card{break-inside:avoid;margin:0 0 22px;background:none;border:0;border-radius:0;cursor:pointer;display:block;width:100%;text-align:left;padding:0;color:inherit}
 .card.txt{background:var(--sf);border-radius:3px;padding:16px 14px 14px}
 .card .nm{text-decoration:underline 1px transparent;text-underline-offset:3px;transition:text-decoration-color .2s}
@@ -260,7 +260,10 @@ body.side main{margin-right:440px}
 .panel{padding:10px 16px calc(40px + env(safe-area-inset-bottom))}
 .panel{padding-top:calc(var(--barh,66px) + 10px)!important}
 .bar{position:fixed}
-.wall{columns:2;column-gap:10px}
+.wall{columns:var(--mc,2);column-gap:10px}
+html.z1 .card.txt .nm{font-size:28px}html.z1 .nm{font-size:18px}
+html.dense .wall{column-gap:4px}html.dense .card{margin-bottom:4px}html.dense .card.pic .cb,html.dense .card .go{display:none}
+html.dense .card.txt{padding:8px 7px}html.dense .card.txt .nm{font-size:12px;line-height:1.15}html.dense .card.txt .meta{display:none}
 .card{margin-bottom:16px}
 .card.txt .nm{font-size:20px}
 .nm{font-size:15px}
@@ -463,6 +466,36 @@ $('pg').addEventListener('wheel',e=>{if(Math.abs(e.deltaX)<=Math.abs(e.deltaY))r
   wT=setTimeout(()=>{acc=0;setTrack(0,true)},120)},{passive:false});
 $('ddCat').addEventListener('wheel',e=>{e.preventDefault();const n=Date.now();if(n-last<260)return;const v=Math.abs(e.deltaY)>Math.abs(e.deltaX)?e.deltaY:e.deltaX;if(Math.abs(v)<4)return;last=n;stepCat(Math.sign(v))},{passive:false});
 addEventListener('resize',()=>setTrack(0,false));
+// zoom on the wall: pinch (iPhone) or trackpad pinch (Mac) changes the number of columns at once, no animation,
+// keeping the fiche under the fingers in place
+const ZM=[1,2,3,4,5],ZD=[130,170,220,290,380];
+const zTouch=()=>matchMedia('(max-width:760px)').matches;
+let zm=parseInt(localStorage.getItem('mb-zm')),zd=parseInt(localStorage.getItem('mb-zd'));if(!(zm>=0&&zm<ZM.length))zm=1;if(!(zd>=0&&zd<ZD.length))zd=2;
+const zApply=()=>{const r=document.documentElement;r.style.setProperty('--mc',ZM[zm]);r.style.setProperty('--dw',ZD[zd]+'px');
+  const m=zTouch();r.classList.toggle('dense',m&&ZM[zm]>=4);r.classList.toggle('z1',m&&ZM[zm]===1)};
+zApply();addEventListener('resize',zApply);
+const zStep=(dir,x,y)=>{// dir +1 = closer (bigger fiches), -1 = further
+  const m=zTouch();const before=m?zm:zd;
+  if(m)zm=Math.max(0,Math.min(ZM.length-1,zm-dir));else zd=Math.max(0,Math.min(ZD.length-1,zd+dir));
+  if((m?zm:zd)===before)return;
+  const el=document.elementFromPoint(x,y);const c=el&&el.closest('.card');const pnl=el&&el.closest('.panel');const y0=c?c.getBoundingClientRect().top:0;
+  zApply();if(c&&pnl)pnl.scrollTop+=c.getBoundingClientRect().top-y0;
+  try{localStorage.setItem('mb-zm',zm);localStorage.setItem('mb-zd',zd)}catch(e){}};
+let pin=null;const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
+$('pg').addEventListener('touchstart',e=>{if(e.touches.length!==2)return;drag=null;setTrack(0,false);pin={d:dist(e.touches)}},{passive:true});
+$('pg').addEventListener('touchmove',e=>{if(!pin||e.touches.length!==2)return;if(e.cancelable)e.preventDefault();const d=dist(e.touches),r=d/pin.d;
+  const x=(e.touches[0].clientX+e.touches[1].clientX)/2,y=(e.touches[0].clientY+e.touches[1].clientY)/2;
+  if(r>1.35){zStep(1,x,y);pin.d=d}else if(r<.74){zStep(-1,x,y);pin.d=d}},{passive:false});
+const pinEnd=e=>{if(e.touches.length<2)pin=null};$('pg').addEventListener('touchend',pinEnd,{passive:true});$('pg').addEventListener('touchcancel',pinEnd,{passive:true});
+// Safari: keep the page itself from zooming over the wall; on a Mac its pinch drives the columns
+let gs=1;
+$('pg').addEventListener('gesturestart',e=>{e.preventDefault();gs=1},{passive:false});
+$('pg').addEventListener('gesturechange',e=>{e.preventDefault();if(matchMedia('(pointer:coarse)').matches)return;const r=e.scale/gs;
+  if(r>1.3){zStep(1,e.clientX,e.clientY);gs=e.scale}else if(r<.77){zStep(-1,e.clientX,e.clientY);gs=e.scale}},{passive:false});
+// Chrome on a Mac: trackpad pinch arrives as ctrl + wheel
+let zAcc=0,zT;
+$('pg').addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();zAcc-=e.deltaY;clearTimeout(zT);zT=setTimeout(()=>zAcc=0,200);
+  if(Math.abs(zAcc)>45){zStep(zAcc>0?1:-1,e.clientX,e.clientY);zAcc=0}},{passive:false});
 // wheel over Couleurs / Prix: open the palette and step through the choices one at a time, filtering live
 const cycle=(k,d)=>{const set=k==='col'?F.cols:F.pr;const pool=items.filter(i=>match(i,k==='col'?'cols':'pr'));
   const opts=[null,...(k==='col'?COLS.map(c=>c[0]).filter(c=>pool.some(i=>i.colors.includes(c))):[1,2,3,4].filter(v=>pool.some(i=>i.price===v)))];
