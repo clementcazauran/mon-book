@@ -185,6 +185,7 @@ body.side main{margin-right:440px}
 .tsw{width:40px;height:40px;border-radius:50%;border:1px solid color-mix(in srgb,var(--ink) 25%,transparent);padding:0;cursor:pointer;display:block;overflow:hidden}
 .tsw.on{outline:2px solid var(--ink);outline-offset:3px}
 .thl{margin:14px 0 0;font-size:13px;color:var(--mut)}
+.sth{font:600 16px "Schibsted Grotesk",sans-serif;letter-spacing:-.01em}
 .tcu{background:conic-gradient(#e5484d,#f5d90a,#30a46c,#3e63dd,#8e4ec6,#e5484d)}
 .tcu input{opacity:0;width:100%;height:100%;border:0;padding:0;cursor:pointer}
 .cdef{display:grid;gap:4px;font-size:13px;color:var(--mut);margin-top:12px}
@@ -286,29 +287,25 @@ body.side main{margin-right:0}
     <label>Note<textarea id="fNote"></textarea></label>
   </div>
 </form></dialog>
-<dialog id="set" aria-label="Synchro et sauvegarde"><div class="edh"><button type="button" class="ib" id="setBack" aria-label="Fermer" title="Fermer (Échap)"><svg class="m" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg><svg class="d" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+<dialog id="set" aria-label="Réglages"><div class="edh"><button type="button" class="ib" id="setBack" aria-label="Fermer" title="Fermer (Échap)"><svg class="m" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg><svg class="d" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button><b class="sth">Réglages</b><span style="width:42px"></span></div>
   <div class="sb">
     <h2 class="ft">Synchro</h2>
     <p id="syTxt"></p>
     <div class="acts"><button class="btn p" id="syGo"></button><button class="btn" id="syOff">Déconnecter</button></div>
     <hr>
     <h2>Sauvegarde</h2>
-    <p>Importe le fichier exporté depuis ton book Claude, ou garde une copie de tes fiches et de leurs photos.</p>
-    <div class="acts"><button class="btn" id="imBtn">Importer un fichier</button><button class="btn" id="exBtn">Exporter une sauvegarde</button></div>
+    <div class="acts"><button class="btn" id="imBtn">Importer</button><button class="btn" id="exBtn">Exporter</button></div>
     <hr>
     <h2>Couleurs</h2>
-    <p class="thl">Accentuation · boutons, sélection, filtres actifs</p>
+    <p class="thl">Accentuation</p>
     <div id="thA" class="th"></div>
     <p class="thl">Fond</p>
     <div id="thL" class="th"></div>
-    <p>Orange et noir par défaut. Sur un fond clair, le texte passe en noir pour rester lisible.</p>
     <hr>
     <h2>Catégories</h2>
-    <label class="cdef">Catégorie par défaut<select id="defSel"></select></label>
-    <p>Une nouvelle fiche va dans la catégorie affichée, ou dans celle-ci si tu es sur « Toutes les catégories ». Avec « Aucune », elle reste sans catégorie et n’apparaît que dans « Toutes les catégories ».</p>
-    <p>Pour regrouper deux catégories, renomme l’une avec le nom de l’autre.</p>
+    <label class="cdef">Par défaut, depuis « Toutes »<select id="defSel"></select></label>
     <div id="catL" class="cl"></div>
-    <p id="instHint" hidden><br>Pour l’installer sur ton iPhone : dans Safari, touche Partager puis « Sur l’écran d’accueil ».</p>
+    <p id="instHint" hidden><br>Pour l’installer : Partager › Sur l’écran d’accueil.</p>
   </div>
 </dialog>
 <input type="file" id="imFile" accept=".json,application/json" hidden>
@@ -484,7 +481,7 @@ const drawEd=()=>{
   $('pz').innerHTML=draft.img?`<img src="${src(draft)}" alt=""><span class="chg">Changer la photo</span>`:'<p><b style="color:var(--ink);font-weight:500">Ajouter une photo</b><br>Les couleurs seront détectées automatiquement</p>';
   $('fPr').innerHTML=['Non précisé',...PR].map((p,i)=>`<button type="button" class="pill${draft.price===i?' on':''}" data-fp="${i}">${p}</button>`).join('');
   $('fCol').innerHTML=COLS.map(([k,h])=>`<button type="button" class="dot${draft.colors.includes(k)?' on':''}" style="background:${h}" data-fc="${k}" aria-label="${k}" title="${k}"></button>`).join('');
-  $('fColNote').textContent=draft.img?'· détectées sur la photo, choisis une couleur pour corriger':'';
+  $('fColNote').textContent=draft.img?'· détectées sur la photo':'';
   $('fDel').hidden=!cur;$('fTitle').textContent=cur?'Modifier la fiche':'Nouvelle fiche';const sl=cur?'Enregistrer':'Ajouter la fiche';$('fSave').setAttribute('aria-label',sl);$('fSave').title=sl+' (Entrée)'};
 const safe=u=>/^https?:\/\//i.test(u||'');
 const open=(it)=>{cur=it||null;draft=it?{...it,colors:[...it.colors],tags:[...it.tags]}:{id:'n'+Date.now(),cat:F.cat||defCat(),name:'',brand:'',price:0,tags:[],link:'',note:'',colors:[],img:''};
@@ -617,14 +614,14 @@ addEventListener('offline',()=>setStat('offline'));
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-lastSync>20000)sync()});
 const hm=t=>new Date(t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
 const drawSync=()=>{const on=!!A.get().on;$('syBtn').dataset.s=on?stat:'off';
-  const T={off:CLIENT_ID?'Connecte Google Drive pour retrouver ton book sur ton Mac et ton iPhone. Tes fiches et photos sont rangées dans le dossier « Mon book – géré par l’app, ne pas modifier » de ton Drive.':'La synchro sera disponible une fois la connexion Google configurée.',
+  const T={off:CLIENT_ID?'Retrouve ton book sur tous tes appareils avec Google Drive.':'Synchro pas encore configurée.',
     busy:'Synchronisation en cours…',
-    ok:'À jour'+(lastSync?` · dernière synchro à ${hm(lastSync)}`:'')+'.'+(A.get().email?` Compte : ${A.get().email}.`:''),
-    offline:'Hors ligne. Tes modifications restent sur cet appareil et partiront au retour du réseau.',
-    auth:'La connexion à Google a expiré. Reconnecte-toi pour reprendre la synchro.',
-    err:'La synchro n’a pas abouti. Réessaie dans un moment.'};
+    ok:'À jour'+(lastSync?` à ${hm(lastSync)}`:'')+(A.get().email?` · ${A.get().email}`:''),
+    offline:'Hors ligne. Tes modifications partiront au retour du réseau.',
+    auth:'Connexion à Google expirée.',
+    err:'La synchro a échoué.'};
   const s=on?stat:'off';$('syTxt').textContent=T[s]||T.off;
-  const L={off:'Connecter Google Drive',auth:'Se reconnecter',err:'Réessayer',ok:'Synchroniser maintenant',offline:'Synchroniser maintenant',busy:'Synchroniser maintenant'};
+  const L={off:'Connecter Google Drive',auth:'Se reconnecter',err:'Réessayer',ok:'Synchroniser',offline:'Synchroniser',busy:'Synchroniser'};
   $('syGo').textContent=L[s];$('syGo').hidden=!CLIENT_ID;$('syGo').disabled=s==='busy'||s==='offline';$('syOff').hidden=!on};
 // ---- settings panel ----
 let setT;
@@ -644,13 +641,13 @@ const drawDef=()=>{const sl=$('defSel');sl.innerHTML='<option value="">Aucune</o
 $('defSel').onchange=()=>{defc={n:$('defSel').value,u:Date.now()};save();toast(defc.n?`Catégorie par défaut : « ${defc.n} »`:'Pas de catégorie par défaut')};
 const drawCats=force=>{drawDef();const L=$('catL');if(!force&&L.contains(document.activeElement)&&document.activeElement.tagName==='INPUT')return;
   const row=c=>{const n=items.filter(i=>i.cat===c).length;
-    if(catDel===c)return `<div class="cr"><p class="ask">Supprimer « ${esc(c)} » et ${n>1?`ses ${n} fiches`:'sa fiche'} ? Elle${n>1?'s':''} disparaîtr${n>1?'ont':'a'} aussi de ton iPhone et de ton Drive.</p><button class="btn dang" data-cdelok>Tout supprimer</button><button class="btn" data-cx>Annuler</button></div>`;
+    if(catDel===c)return `<div class="cr"><p class="ask">Supprimer « ${esc(c)} » et ${n>1?`ses ${n} fiches`:'sa fiche'} sur tous tes appareils ?</p><button class="btn dang" data-cdelok>Tout supprimer</button><button class="btn" data-cx>Annuler</button></div>`;
     if(catEd===c)return `<div class="cr"><input data-ci value="${esc(c)}" maxlength="40" aria-label="Nouveau nom de ${esc(c)}"><button class="btn p" data-cok>OK</button><button class="btn" data-cx>Annuler</button><p class="hint" data-ch></p></div>`;
     return `<div class="cr"><span class="cn">${esc(c)}</span><span class="cc">${n}</span><button class="ib" data-cren="${esc(c)}" aria-label="Renommer ${esc(c)}" title="Renommer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button><button class="ib dl" data-cdel="${esc(c)}" aria-label="Supprimer ${esc(c)}" title="Supprimer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button></div>`};
   L.innerHTML=CATS.map(row).join('')+(catEd===''?`<div class="cr"><input data-ci value="" maxlength="40" placeholder="Ex. Voyage, Vélo, Cuisine" aria-label="Nom de la nouvelle catégorie"><button class="btn p" data-cok>Ajouter</button><button class="btn" data-cx>Annuler</button><p class="hint" data-ch></p></div>`:'<button class="btn cadd" data-cnew>+ Nouvelle catégorie</button>');
   const i=L.querySelector('[data-ci]');if(i){i.focus();if(catEd)i.select()}};
 const catHint=()=>{const i=$('catL').querySelector('[data-ci]'),h=$('catL').querySelector('[data-ch]');if(!i||!h)return;const v=i.value.trim();
-  const ex=v&&CATS.find(c=>norm(c)===norm(v)&&c!==catEd);h.textContent=ex?(catEd?`« ${ex} » existe déjà : les fiches de « ${catEd} » y seront regroupées.`:`« ${ex} » existe déjà.`):''};
+  const ex=v&&CATS.find(c=>norm(c)===norm(v)&&c!==catEd);h.textContent=ex?(catEd?`Sera regroupée avec « ${ex} ».`:`« ${ex} » existe déjà.`):''};
 const catOk=()=>{const i=$('catL').querySelector('[data-ci]');if(!i)return;const v=i.value.trim().replace(/\s+/g,' ');if(!v){i.focus();return}
   const now=Date.now(),A=catEd;const ex=CATS.find(c=>norm(c)===norm(v)&&c!==A);const T=ex||v;catEd=null;
   if(A===''){if(!ex)ucats=mergeCats(ucats,[{n:T,u:now,o:now}]);save();render();drawCats(1);toast(ex?`« ${T} » existe déjà`:`Catégorie « ${T} » ajoutée`);return}
