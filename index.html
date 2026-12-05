@@ -191,6 +191,9 @@ body.side main{margin-right:440px}
 .cdef{display:grid;gap:4px;font-size:13px;color:var(--mut);margin-top:12px}
 .cdef select{background:var(--bg);border:1px solid var(--ln);border-radius:6px;padding:9px 10px;font-size:16px;color:var(--ink);width:100%}
 .fm .sw{padding:0;grid-template-columns:repeat(12,1fr);gap:6px}
+.prl{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--mut)}
+.prl .pr{flex-wrap:nowrap;gap:4px}
+.prl .pill{padding:6px 9px}
 .btn{border:1px solid var(--ln);background:none;border-radius:6px;padding:9px 14px;min-height:42px}
 .btn.p{background:var(--acc);color:var(--on-acc,#0A0A0A);border-color:var(--acc);font-weight:600}
 .btn.d{color:#ff8a75;border-color:#ff8a7544}
@@ -211,7 +214,7 @@ body.side main{margin-right:440px}
 .toast{bottom:calc(24px + env(safe-area-inset-bottom))}
 .sy{position:relative;flex:none;border-color:transparent}
 .sy:hover{border-color:var(--ln)}
-.sy .st{position:absolute;top:8px;right:8px;width:7px;height:7px;border-radius:50%}
+.sy .st{position:absolute;top:7px;right:7px;width:8px;height:8px;border-radius:50%;box-shadow:0 0 0 2px var(--bg)}
 .sy[data-s=ok] .st{background:#30a46c}
 .sy[data-s=busy] .st{background:var(--mut);animation:pl .8s infinite alternate}
 .sy[data-s=auth] .st,.sy[data-s=err] .st{background:var(--acc)}
@@ -246,7 +249,9 @@ dialog{width:100%;border-left:0}
 body.side main{margin-right:0}
 .ib .m{display:block}
 .ib .d{display:none}
-.pz img{max-height:46vh}
+.pz img{max-height:34vh}
+.pz{min-height:170px}
+.fm{gap:10px;padding:16px}
 }
 @media(prefers-reduced-motion:reduce){.card,.search,.pop,.dd,.dd .chev{transition:none}.pop.stag .opt,.pop.stag .co{animation:none}}
 </style>
@@ -262,7 +267,7 @@ body.side main{margin-right:0}
     <button class="dd" id="ddCol" data-dd="col" aria-label="Couleurs" title="Fais défiler pour passer d'une couleur à l'autre" aria-haspopup="listbox" aria-expanded="false"><span class="ic tri" aria-hidden="true"><i style="background:#e5484d"></i><i style="background:#f5d90a"></i><i style="background:#3e63dd"></i></span><span class="lb" id="ddColL">Couleurs</span><svg class="chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
     <button class="dd" id="ddPr" data-dd="pr" aria-label="Prix" title="Fais défiler pour passer d'une gamme de prix à l'autre" aria-haspopup="listbox" aria-expanded="false"><span class="ic eu1" aria-hidden="true">€</span><span class="lb" id="ddPrL">Prix</span><svg class="chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
     </div>
-    <button class="ib sy" id="syBtn" data-s="off" aria-label="Synchro et sauvegarde" title="Synchro et sauvegarde"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 8.5a4.5 4.5 0 0 1-.5 9.5z"/></svg><i class="st"></i></button>
+    <button class="ib sy" id="syBtn" data-s="off" aria-label="Réglages" title="Réglages"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg><i class="st"></i></button>
     <button class="add" id="addBtn" aria-label="Ajouter une fiche"><span aria-hidden="true">+</span><span class="t" aria-hidden="true">&nbsp;Ajouter</span></button>
     <div class="pop" id="pop" hidden role="listbox"><div class="pophd" id="popHd"><button class="lnk" id="popClr">Effacer</button></div><div id="popList"></div></div>
   </div>
@@ -280,10 +285,9 @@ body.side main{margin-right:0}
     <label>Nom<input id="fName" required></label>
     <div class="row"><label>Marque ou artiste<input id="fBrand" list="brands"></label><label>Catégorie<select id="fCat"></select></label></div>
     <label id="ncW" hidden>Nom de la nouvelle catégorie<input id="fNewCat" maxlength="40" placeholder="Ex. Voyage, Vélo, Cuisine"></label>
-    <label>Tags<input id="fTags" placeholder="cuir, vintage, à trouver"></label>
-    <div><div style="font-size:13px;color:var(--mut);margin-bottom:6px">Prix</div><div class="pr" id="fPr" style="padding:0"></div></div>
+    <div class="row"><label>Tags<input id="fTags" placeholder="cuir, vintage"></label><label>Lien<input id="fLink" type="url" placeholder="https://"></label></div>
+    <div class="prl"><span>Prix</span><div class="pr" id="fPr" style="padding:0"></div></div>
     <div><div style="font-size:13px;color:var(--mut);margin-bottom:6px">Couleurs <span id="fColNote"></span></div><div class="sw" id="fCol"></div></div>
-    <label>Lien<input id="fLink" type="url" placeholder="https://"></label>
     <label>Note<textarea id="fNote"></textarea></label>
   </div>
 </form></dialog>
@@ -316,6 +320,7 @@ const CATS=['Mode','Chaussures','Accessoires','Tech','Gadget','Maison & design',
 const COLS=[['rouge','#e5484d'],['orange','#f76b15'],['jaune','#f5d90a'],['vert','#30a46c'],['bleu','#3e63dd'],['violet','#8e4ec6'],['rose','#e93d82'],['marron','#7a4a2a'],['beige','#d9c3a0'],['noir','#0a0a0a'],['gris','#8b8d98'],['blanc','#f4f4f5']];
 const PR=['€','€€','€€€','€€€€'];
 const ORDER=[null,...CATS];
+const NOCAT='\u2205';const catLbl=c=>c===NOCAT?'Sans catégorie':c||'Toutes les catégories';
 const BASE_CATS=[...CATS];let ucats=[],defc={n:'',u:0},theme={c:'',a:'',u:0};
 const hexOk=v=>/^#[0-9a-f]{6}$/i.test(v||'');
 const normT=d=>({c:d&&hexOk(d.c)?String(d.c).toLowerCase():'',a:d&&hexOk(d.a)?String(d.a).toLowerCase():'',u:+(d&&d.u)||0});
@@ -348,25 +353,27 @@ const save=()=>{Promise.all([kvSet('items',items),kvSet('tomb',tomb),kvSet('cats
 const F={cat:null,cols:new Set(),pr:new Set(),q:''};
 const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
 const match=(it,skip)=>{
-  if(skip!=='cat'&&F.cat&&it.cat!==F.cat)return false;
+  if(skip!=='cat'&&F.cat&&(F.cat===NOCAT?!!it.cat:it.cat!==F.cat))return false;
   if(skip!=='cols'&&F.cols.size&&!it.colors.some(c=>F.cols.has(c)))return false;
   if(skip!=='pr'&&F.pr.size&&!F.pr.has(it.price))return false;
   if(F.q){const h=norm([it.name,it.brand,it.cat,it.note,...it.tags].join(' '));if(!norm(F.q).split(/\s+/).every(w=>h.includes(w)))return false}
   return true};
 const syncCats=()=>{const u=[...new Set([...[...catMeta().values()].filter(c=>!c.del).sort((a,b)=>a.o-b.o).map(c=>c.n),...items.map(i=>i.cat)].filter(Boolean))];
-  if(u.join('\n')!==CATS.join('\n')){CATS.splice(0,CATS.length,...u);ORDER.splice(0,ORDER.length,null,...u)}fillCatSel()};
+  if(u.join('\n')!==CATS.join('\n'))CATS.splice(0,CATS.length,...u);
+  const used=new Set(items.map(i=>i.cat||NOCAT)),o=[null,...CATS.filter(c=>used.has(c)),...(used.has(NOCAT)?[NOCAT]:[])];
+  if(o.join('\n')!==ORDER.join('\n'))ORDER.splice(0,ORDER.length,...o);if(F.cat&&!ORDER.includes(F.cat))F.cat=null;idx=Math.max(0,ORDER.indexOf(F.cat));fillCatSel()};
 const fillCatSel=()=>{const sl=$('fCat');const v=sl.value;sl.innerHTML='<option value="">Sans catégorie</option>'+CATS.map(c=>`<option>${esc(c)}</option>`).join('')+'<option value="__new">+ Nouvelle catégorie…</option>';if(v!==undefined)sl.value=v};
 const render=()=>{
   applyTheme();syncCats();renderBar();if($('set').open)drawCats();
-  const card=it=>{const pr=it.price?`<b class="pc">${PR[it.price-1]}</b>`:'';
-    const im=src(it);return `<div class="card ${im?'pic':'txt'}" data-id="${esc(it.id)}" role="button" tabindex="0" aria-label="${esc(it.name)}">${im?`<img src="${im}" alt="">`:''}<div class="cb"><div class="ct"><div class="top"><div class="nm">${esc(it.name)}</div>${pr?`<div class="rt">${pr}</div>`:''}</div><div class="meta"><span>${esc(it.brand&&it.brand!==it.name?it.brand:it.cat||'Sans catégorie')}</span></div></div>${safe(it.link)?`<a class="go" href="${esc(it.link)}" target="_blank" rel="noopener" aria-label="Ouvrir le site de ${esc(it.brand||it.name)}" title="Ouvrir le site"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>`:''}</div></div>`};
+  const card=(it,pc)=>{const pr=it.price?`<b class="pc">${PR[it.price-1]}</b>`:'';
+    const im=src(it);return `<div class="card ${im?'pic':'txt'}" data-id="${esc(it.id)}" role="button" tabindex="0" aria-label="${esc(it.name)}">${im?`<img src="${im}" alt="">`:''}<div class="cb"><div class="ct"><div class="top"><div class="nm">${esc(it.name)}</div>${pr?`<div class="rt">${pr}</div>`:''}</div><div class="meta"><span>${esc(it.brand&&it.brand!==it.name?it.brand:pc?'':it.cat||'Sans catégorie')}</span></div></div>${safe(it.link)?`<a class="go" href="${esc(it.link)}" target="_blank" rel="noopener" aria-label="Ouvrir le site de ${esc(it.brand||it.name)}" title="Ouvrir le site"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>`:''}</div></div>`};
   const filt=F.cols.size||F.pr.size;
-  const empty=c=>!items.length?`<div class="empty">Ton book est vide sur cet appareil. Ajoute une fiche, ou connecte Google Drive pour retrouver celles de tes autres appareils.<br><button class="btn" id="addEmpty">Ajouter une fiche</button> <button class="btn" id="syEmpty">Synchro et sauvegarde</button></div>`
+  const empty=c=>!items.length?`<div class="empty">Ton book est vide sur cet appareil. Ajoute une fiche, ou connecte Google Drive pour retrouver celles de tes autres appareils.<br><button class="btn" id="addEmpty">Ajouter une fiche</button> <button class="btn" id="syEmpty">Connecter Google Drive</button></div>`
     :F.q?`<div class="empty">Rien ne correspond à « ${esc(F.q)} »${filt?' avec ces filtres':''}.<br><button class="btn" id="${filt?'clr':'clrQ'}">${filt?'Tout effacer':'Effacer la recherche'}</button></div>`
     :filt?`<div class="empty">Aucune fiche ne correspond à ces filtres.<br><button class="btn" id="clr">Effacer les filtres</button></div>`
     :`<div class="empty">Aucune fiche dans cette catégorie pour l’instant.<br><button class="btn" id="addEmpty">Ajouter une fiche</button></div>`;
   const base=items.filter(i=>match(i,'cat'));
-  $('trk').innerHTML=ORDER.map((c,k)=>{const l=c?base.filter(i=>i.cat===c):base;return `<section class="panel" data-k="${k}" aria-label="${esc(c||'Toutes les catégories')}"><div class="wall">${l.length?l.map(card).join(''):empty(c)}</div></section>`}).join('');
+  $('trk').innerHTML=ORDER.map((c,k)=>{const l=!c?base:c===NOCAT?base.filter(i=>!i.cat):base.filter(i=>i.cat===c);return `<section class="panel" data-k="${k}" aria-label="${esc(catLbl(c))}"><div class="wall">${l.length?l.map(it=>card(it,c)).join(''):empty(c)}</div></section>`}).join('');
   setTrack(0,false);
   $('brands').innerHTML=[...new Set(items.map(i=>i.brand).filter(Boolean))].sort().map(b=>`<option value="${esc(b)}">`).join('');
 };
@@ -375,14 +382,14 @@ let pk=null;
 const IDS={cat:'ddCat',col:'ddCol',pr:'ddPr'};
 const PRL=['moins de 50 €','50 à 150 €','150 à 500 €','plus de 500 €'];
 const hex=k=>COLS.find(x=>x[0]===k)[1];
-const renderBar=()=>{$('ddCatL').textContent=F.cat||'Catégorie';$('ddCat').classList.toggle('on',!!F.cat);
+const renderBar=()=>{$('ddCatL').textContent=F.cat?catLbl(F.cat):'Catégorie';$('ddCat').classList.toggle('on',!!F.cat);
   $('ddColL').innerHTML=F.cols.size?COLS.filter(c=>F.cols.has(c[0])).map(c=>`<i style="background:${c[1]}"></i>`).join(''):'Couleurs';$('ddCol').classList.toggle('on',F.cols.size>0);
   $('ddPrL').textContent=F.pr.size?[...F.pr].sort().map(i=>PR[i-1]).join(', '):'Prix';$('ddPr').classList.toggle('on',F.pr.size>0);
   if(pk)renderPop()};
 const renderPop=()=>{const L=$('popList');const sel={col:F.cols.size,pr:F.pr.size}[pk]||0;
   $('popClr').hidden=!sel;$('popHd').hidden=pk==='cat'||!sel;
   if(pk==='cat'){const inCat=items.filter(i=>match(i,'cat'));
-    L.innerHTML=[[null,'Toutes les catégories',inCat.length],...CATS.map(c=>[c,c,inCat.filter(i=>i.cat===c).length])].map(([v,l,n])=>`<button class="opt${F.cat===v?' on':''}" data-cat="${esc(v??'')}" role="option"><span><i class="rd"></i>${esc(l)}</span><span class="n">${n}</span></button>`).join('');return}
+    L.innerHTML=[[null,'Toutes les catégories',inCat.length],...ORDER.slice(1).map(c=>[c,catLbl(c),inCat.filter(i=>c===NOCAT?!i.cat:i.cat===c).length])].map(([v,l,n])=>`<button class="opt${F.cat===v?' on':''}" data-cat="${esc(v??'')}" role="option"><span><i class="rd"></i>${esc(l)}</span><span class="n">${n}</span></button>`).join('');return}
   if(pk==='col'){const inCol=items.filter(i=>match(i,'cols'));const wi=items.filter(i=>i.img).length;
     L.innerHTML=`<div class="cg">${COLS.map(([k,h])=>{const n=inCol.filter(i=>i.colors.includes(k)).length;return `<button class="co${F.cols.has(k)?' on':''}${n||F.cols.has(k)?'':' off'}" data-col="${k}" role="option" aria-label="${k}, ${n} fiche${n>1?'s':''}"><i class="dot" style="background:${h}"></i>${k}<span class="n">${n}</span></button>`}).join('')}</div><p class="none">${wi?`Détectées sur ${wi} photo${wi>1?'s':''}.`:'Ajoute des photos pour filtrer par couleur.'}</p>`;return}
   if(pk==='pr'){const inPr=items.filter(i=>match(i,'pr'));
@@ -402,7 +409,7 @@ const RM=matchMedia('(prefers-reduced-motion: reduce)');const EASE='cubic-bezier
 let idx=0,cft,last=0;
 const pw_=()=>$('pg').clientWidth;
 const setTrack=(dx,anim)=>{const t=$('trk');t.style.transition=anim&&!RM.matches?`transform 420ms ${EASE}`:'none';t.style.transform=`translate3d(${-idx*pw_()+dx}px,0,0)`};
-const showCf=j=>{const cf=$('cf');cf.innerHTML=`<b>${esc(ORDER[j]||'Toutes les catégories')}</b><span>${ORDER.map((_,i)=>`<i class="${i===j?'on':''}"></i>`).join('')}</span>`;cf.classList.add('show');clearTimeout(cft);cft=setTimeout(()=>cf.classList.remove('show'),900)};
+const showCf=j=>{const cf=$('cf');cf.innerHTML=`<b>${esc(catLbl(ORDER[j]))}</b><span>${ORDER.map((_,i)=>`<i class="${i===j?'on':''}"></i>`).join('')}</span>`;cf.classList.add('show');clearTimeout(cft);cft=setTimeout(()=>cf.classList.remove('show'),900)};
 const goTo=(j,anim=true)=>{if(j<0||j>=ORDER.length){setTrack(0,true);return}const moved=j!==idx;idx=j;F.cat=ORDER[j];closePop();renderBar();setTrack(0,anim);if(moved)showCf(j)};
 const stepCat=d=>goTo(idx+d);
 const resist=(dx)=>{const d=dx<0?1:-1;return (idx+d<0||idx+d>=ORDER.length)?dx*.25:dx};
@@ -484,7 +491,7 @@ const drawEd=()=>{
   $('fColNote').textContent=draft.img?'· détectées sur la photo':'';
   $('fDel').hidden=!cur;$('fTitle').textContent=cur?'Modifier la fiche':'Nouvelle fiche';const sl=cur?'Enregistrer':'Ajouter la fiche';$('fSave').setAttribute('aria-label',sl);$('fSave').title=sl+' (Entrée)'};
 const safe=u=>/^https?:\/\//i.test(u||'');
-const open=(it)=>{cur=it||null;draft=it?{...it,colors:[...it.colors],tags:[...it.tags]}:{id:'n'+Date.now(),cat:F.cat||defCat(),name:'',brand:'',price:0,tags:[],link:'',note:'',colors:[],img:''};
+const open=(it)=>{cur=it||null;draft=it?{...it,colors:[...it.colors],tags:[...it.tags]}:{id:'n'+Date.now(),cat:F.cat===NOCAT?'':F.cat||defCat(),name:'',brand:'',price:0,tags:[],link:'',note:'',colors:[],img:''};
   $('fName').value=draft.name;$('fBrand').value=draft.brand;fillCatSel();$('fCat').value=draft.cat;$('ncW').hidden=true;$('fNewCat').value='';$('fTags').value=draft.tags.join(', ');$('fLink').value=draft.link;$('fNote').value=draft.note;drawEd();snap=edState();asked=false;const d=$('dlg');d.classList.remove('out');clearTimeout(edT);d.scrollTop=0;if(!d.open){d.show();document.body.classList.add('side');requestAnimationFrame(()=>setTrack(0,false))}};
 const photo=async f=>{if(!f||!f.type.startsWith('image/'))return;try{const r=await analyse(f);draft.img=await storeImg(await toBlob(r.img));draft.colors=r.colors;if(!$('fName').value)$('fName').value=f.name.replace(/\.[^.]+$/,'').replace(/[-_]+/g,' ');drawEd()}catch(e){toast('Impossible de lire cette photo. Essaie un JPG ou un PNG.')}};
 let fileMode='bulk';
@@ -510,7 +517,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&$('dlg').open&&!pk)closeEd()
 $('fDel').onclick=()=>{const i=items.findIndex(x=>x.id===cur.id);if(i<0){closeEd(true);return}const gone=items[i];items.splice(i,1);tomb=tomb.filter(t=>t.id!==gone.id);tomb.push({id:gone.id,u:Date.now()});save();closeEd(true);render();toast(`« ${gone.name} » supprimée`,()=>{gone.u=Date.now();tomb=tomb.filter(t=>t.id!==gone.id);items.splice(Math.min(i,items.length),0,gone);save();render()})};
 // bulk add
 const bulk=async files=>{const imgs=[...files].filter(f=>f.type.startsWith('image/'));if(!imgs.length)return;if(imgs.length===1){open();photo(imgs[0]);return}
-  let n=0;for(const f of imgs){try{const r=await analyse(f);r.img=await storeImg(await toBlob(r.img));items.unshift({id:'n'+Date.now()+n,cat:F.cat||defCat(),name:f.name.replace(/\.[^.]+$/,'').replace(/[-_]+/g,' '),brand:'',price:0,tags:[],link:'',note:'',...r,u:Date.now()});n++}catch(e){}}
+  let n=0;for(const f of imgs){try{const r=await analyse(f);r.img=await storeImg(await toBlob(r.img));items.unshift({id:'n'+Date.now()+n,cat:F.cat===NOCAT?'':F.cat||defCat(),name:f.name.replace(/\.[^.]+$/,'').replace(/[-_]+/g,' '),brand:'',price:0,tags:[],link:'',note:'',...r,u:Date.now()});n++}catch(e){}}
   if(save())toast(n?`${n} fiche${n>1?'s':''} ajoutée${n>1?'s':''}`:'Impossible de lire ces photos. Essaie des JPG ou des PNG.');render()};
 $('file').onchange=e=>{const fs=e.target.files;if(fileMode==='edit')photo(fs[0]);else bulk(fs);e.target.value=''};
 $('addBtn').onclick=()=>open();
