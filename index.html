@@ -132,7 +132,9 @@ main{display:flex;flex-direction:column;height:100%;overflow:hidden;position:rel
 .cf b{font-weight:500}
 .cf span{display:flex;gap:4px}
 .cf i{width:6px;height:6px;border-radius:50%;background:var(--ln)}
-.cf.show{opacity:1;transform:translate(-50%,0) scale(1)}
+.cf.show{opacity:1;transform:translate(-50%,0) scale(1);pointer-events:auto;touch-action:none}
+.cf i{cursor:pointer}
+@media(pointer:coarse){.cf{padding:12px 20px}.cf span{gap:6px;padding:6px 0;margin:-6px 0}}
 .cf i{transition:background .3s,width .3s}
 .cf i.on{background:var(--ink);width:14px;border-radius:3px}
 .none{color:var(--mut);padding:10px;margin:0;font-size:14px}
@@ -376,8 +378,8 @@ const syncCats=()=>{const u=[...new Set([...[...catMeta().values()].filter(c=>!c
 const fillCatSel=()=>{const sl=$('fCat');const v=sl.value;sl.innerHTML='<option value="">Sans catégorie</option>'+CATS.map(c=>`<option>${esc(c)}</option>`).join('')+'<option value="__new">+ Nouvelle catégorie…</option>';if(v!==undefined)sl.value=v};
 const render=()=>{
   applyTheme();syncCats();renderBar();if($('set').open)drawCats();
-  const card=(it,pc)=>{const pr=it.price?`<b class="pc">${PR[it.price-1]}</b>`:'';
-    const im=src(it);return `<div class="card ${im?'pic':'txt'}" data-id="${esc(it.id)}" role="button" tabindex="0" aria-label="${esc(it.name)}">${im?`<img src="${esc(im)}" alt="">`:''}<div class="cb"><div class="ct"><div class="top"><div class="nm">${esc(it.name)}</div>${pr?`<div class="rt">${pr}</div>`:''}</div><div class="meta"><span>${esc(it.brand&&it.brand!==it.name?it.brand:pc?'':it.cat||'Sans catégorie')}</span></div></div>${safe(it.link)?`<a class="go" href="${esc(it.link)}" target="_blank" rel="noopener" aria-label="Ouvrir le site de ${esc(it.brand||it.name)}" title="Ouvrir le site"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>`:''}</div></div>`};
+  const card=(it,pc)=>{
+    const im=src(it);return `<div class="card ${im?'pic':'txt'}" data-id="${esc(it.id)}" role="button" tabindex="0" aria-label="${esc(it.name)}">${im?`<img src="${esc(im)}" alt="">`:''}<div class="cb"><div class="ct"><div class="top"><div class="nm">${esc(it.name)}</div></div><div class="meta"><span>${esc(it.brand&&it.brand!==it.name?it.brand:pc?'':it.cat||'Sans catégorie')}</span></div></div>${safe(it.link)?`<a class="go" href="${esc(it.link)}" target="_blank" rel="noopener" aria-label="Ouvrir le site de ${esc(it.brand||it.name)}" title="Ouvrir le site"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>`:''}</div></div>`};
   const filt=F.cols.size||F.pr.size;
   const empty=c=>!items.length?`<div class="empty">Ton book est vide sur cet appareil. Ajoute une fiche, ou connecte Google Drive pour retrouver celles de tes autres appareils.<br><button class="btn" id="addEmpty">Ajouter une fiche</button> <button class="btn" id="syEmpty">Connecter Google Drive</button></div>`
     :F.q?`<div class="empty">Rien ne correspond à « ${esc(F.q)} »${filt?' avec ces filtres':''}.<br><button class="btn" id="${filt?'clr':'clrQ'}">${filt?'Tout effacer':'Effacer la recherche'}</button></div>`
@@ -420,9 +422,17 @@ const RM=matchMedia('(prefers-reduced-motion: reduce)');const EASE='cubic-bezier
 let idx=0,cft,last=0;
 const pw_=()=>$('pg').clientWidth;
 const setTrack=(dx,anim)=>{const t=$('trk');t.style.transition=anim&&!RM.matches?`transform 420ms ${EASE}`:'none';t.style.transform=`translate3d(${-idx*pw_()+dx}px,0,0)`};
-const showCf=j=>{const cf=$('cf');cf.innerHTML=`<b>${esc(catLbl(ORDER[j]))}</b><span>${ORDER.map((_,i)=>`<i class="${i===j?'on':''}"></i>`).join('')}</span>`;cf.classList.add('show');clearTimeout(cft);cft=setTimeout(()=>cf.classList.remove('show'),900)};
+let cfHold=false;const cfHide=()=>{clearTimeout(cft);if(!cfHold)cft=setTimeout(()=>$('cf').classList.remove('show'),matchMedia('(pointer:coarse)').matches?1800:900)};
+const showCf=j=>{const cf=$('cf');cf.innerHTML=`<b>${esc(catLbl(ORDER[j]))}</b><span>${ORDER.map((_,i)=>`<i class="${i===j?'on':''}" data-j="${i}"></i>`).join('')}</span>`;cf.classList.add('show');cfHide()};
 const goTo=(j,anim=true)=>{if(j<0||j>=ORDER.length){setTrack(0,true);return}const moved=j!==idx;idx=j;F.cat=ORDER[j];closePop();renderBar();setTrack(0,anim);if(moved)showCf(j)};
 const stepCat=d=>goTo(idx+d);
+{let t=null;const cf=$('cf');
+  cf.addEventListener('touchstart',e=>{if(e.touches.length!==1)return;cfHold=true;clearTimeout(cft);t={x:e.touches[0].clientX,n:0,moved:false}},{passive:true});
+  cf.addEventListener('touchmove',e=>{if(!t)return;e.preventDefault();const dx=e.touches[0].clientX-t.x;if(Math.abs(dx)>6)t.moved=true;const n=Math.trunc(dx/40);
+    while(t.n!==n){const d=n>t.n?1:-1;t.n+=d;goTo(idx+d)}},{passive:false});
+  const end=e=>{if(t&&!t.moved){const j=e.target.dataset&&e.target.dataset.j;if(j!=null)goTo(+j)}t=null;cfHold=false;cfHide()};
+  cf.addEventListener('touchend',end);cf.addEventListener('touchcancel',end);
+  cf.addEventListener('click',e=>{const j=e.target.dataset.j;if(j!=null){goTo(+j)}})}
 const resist=(dx)=>{const d=dx<0?1:-1;return (idx+d<0||idx+d>=ORDER.length)?dx*.25:dx};
 // touch
 let drag=null;
