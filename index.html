@@ -377,7 +377,7 @@ const fillCatSel=()=>{const sl=$('fCat');const v=sl.value;sl.innerHTML='<option 
 const render=()=>{
   applyTheme();syncCats();renderBar();if($('set').open)drawCats();
   const card=(it,pc)=>{const pr=it.price?`<b class="pc">${PR[it.price-1]}</b>`:'';
-    const im=src(it);return `<div class="card ${im?'pic':'txt'}" data-id="${esc(it.id)}" role="button" tabindex="0" aria-label="${esc(it.name)}">${im?`<img src="${im}" alt="">`:''}<div class="cb"><div class="ct"><div class="top"><div class="nm">${esc(it.name)}</div>${pr?`<div class="rt">${pr}</div>`:''}</div><div class="meta"><span>${esc(it.brand&&it.brand!==it.name?it.brand:pc?'':it.cat||'Sans catégorie')}</span></div></div>${safe(it.link)?`<a class="go" href="${esc(it.link)}" target="_blank" rel="noopener" aria-label="Ouvrir le site de ${esc(it.brand||it.name)}" title="Ouvrir le site"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>`:''}</div></div>`};
+    const im=src(it);return `<div class="card ${im?'pic':'txt'}" data-id="${esc(it.id)}" role="button" tabindex="0" aria-label="${esc(it.name)}">${im?`<img src="${esc(im)}" alt="">`:''}<div class="cb"><div class="ct"><div class="top"><div class="nm">${esc(it.name)}</div>${pr?`<div class="rt">${pr}</div>`:''}</div><div class="meta"><span>${esc(it.brand&&it.brand!==it.name?it.brand:pc?'':it.cat||'Sans catégorie')}</span></div></div>${safe(it.link)?`<a class="go" href="${esc(it.link)}" target="_blank" rel="noopener" aria-label="Ouvrir le site de ${esc(it.brand||it.name)}" title="Ouvrir le site"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>`:''}</div></div>`};
   const filt=F.cols.size||F.pr.size;
   const empty=c=>!items.length?`<div class="empty">Ton book est vide sur cet appareil. Ajoute une fiche, ou connecte Google Drive pour retrouver celles de tes autres appareils.<br><button class="btn" id="addEmpty">Ajouter une fiche</button> <button class="btn" id="syEmpty">Connecter Google Drive</button></div>`
     :F.q?`<div class="empty">Rien ne correspond à « ${esc(F.q)} »${filt?' avec ces filtres':''}.<br><button class="btn" id="${filt?'clr':'clrQ'}">${filt?'Tout effacer':'Effacer la recherche'}</button></div>`
@@ -514,7 +514,7 @@ const analyse=async f=>{const im=await loadImg(f);const sc=Math.min(1,500/Math.m
 let cur=null,draft=null;
 $('fCat').onchange=()=>{const nw=$('fCat').value==='__new';$('ncW').hidden=!nw;if(nw){$('fNewCat').value='';$('fNewCat').focus()}};
 const drawEd=()=>{
-  $('pz').innerHTML=draft.img?`<img src="${src(draft)}" alt=""><span class="chg">Changer la photo</span>`:'<p><b style="color:var(--ink);font-weight:500">Ajouter une photo ou un GIF</b><br>Les couleurs seront détectées automatiquement</p>';
+  $('pz').innerHTML=draft.img?`<img src="${esc(src(draft))}" alt=""><span class="chg">Changer la photo</span>`:'<p><b style="color:var(--ink);font-weight:500">Ajouter une photo ou un GIF</b><br>Les couleurs seront détectées automatiquement</p>';
   $('fPr').innerHTML=['Non précisé',...PR].map((p,i)=>`<button type="button" class="pill${draft.price===i?' on':''}" data-fp="${i}">${p}</button>`).join('');
   $('fCol').innerHTML=COLS.map(([k,h])=>`<button type="button" class="dot${draft.colors.includes(k)?' on':''}" style="background:${h}" data-fc="${k}" aria-label="${k}" title="${k}"></button>`).join('');
   $('fColNote').textContent=draft.img?'· détectées sur la photo':'';
@@ -526,7 +526,7 @@ const photo=async f=>{if(!f||!f.type.startsWith('image/'))return;try{const r=awa
 let fileMode='bulk';
 $('pz').onclick=()=>{fileMode='edit';$('file').click()};
 $('pz').ondragover=e=>{e.preventDefault()};
-$('pz').ondrop=e=>{e.preventDefault();e.stopPropagation();photo(e.dataTransfer.files[0])};
+$('pz').ondrop=e=>{e.preventDefault();e.stopPropagation();onDrop(e,'edit')};
 $('fPr').onclick=e=>{const b=e.target.closest('[data-fp]');if(b){draft.price=+b.dataset.fp;drawEd()}};
 $('fCol').onclick=e=>{const b=e.target.closest('[data-fc]');if(!b)return;const k=b.dataset.fc;draft.colors=draft.colors.includes(k)?draft.colors.filter(c=>c!==k):[...draft.colors,k];drawEd()};
 $('form').onsubmit=e=>{e.preventDefault();let cat=$('fCat').value;
@@ -551,10 +551,22 @@ const bulk=async files=>{const imgs=[...files].filter(f=>f.type.startsWith('imag
 $('file').onchange=e=>{const fs=e.target.files;if(fileMode==='edit')photo(fs[0]);else bulk(fs);e.target.value=''};
 $('addBtn').onclick=()=>open();
 let dc=0;
-addEventListener('dragenter',e=>{if(!$('dlg').open&&e.dataTransfer.types.includes('Files')){dc++;$('drop').style.display='grid'}});
+// what was dropped: image files, or an image dragged from a web page (its address, plus the link around it if any)
+const readDrop=dt=>{const fs=[...dt.files].filter(f=>f.type.startsWith('image/'));if(fs.length)return {files:fs};
+  const uri=(dt.getData('text/uri-list')||'').split(/\r?\n/).find(l=>l&&!l.startsWith('#'))||'',m=(dt.getData('text/html')||'').match(/<img[^>]+src=["']([^"']+)["']/i);
+  const url=(m?m[1].replace(/&amp;/g,'&'):uri).trim();if(!/^(https?:|data:image\/)/i.test(url))return null;
+  return {url,link:/^https?:/i.test(uri)&&uri!==url?uri:''}};
+const fromUrl=async url=>{try{const r=await fetch(url,{mode:'cors',credentials:'omit'});if(!r.ok)return null;const b=await r.blob();return b.type.startsWith('image/')?new File([b],'',{type:b.type}):null}catch(e){return null}};
+const onDrop=async(e,mode)=>{const d=readDrop(e.dataTransfer);if(!d){if(dragOk(e))toast('Dépose une image ou un GIF.');return}
+  if(d.files){if(mode==='edit')photo(d.files[0]);else bulk(d.files);return}
+  if(mode!=='edit')open();const f=await fromUrl(d.url);
+  if(f)await photo(f);else{draft.img=d.url;draft.colors=[];drawEd()}
+  if(d.link&&!$('fLink').value)$('fLink').value=d.link};
+const dragOk=e=>{const t=e.dataTransfer.types;return t.includes('Files')||t.includes('text/uri-list')};
+addEventListener('dragenter',e=>{if(!$('dlg').open&&dragOk(e)){dc++;$('drop').style.display='grid'}});
 addEventListener('dragleave',()=>{if(--dc<=0){dc=0;$('drop').style.display='none'}});
 addEventListener('dragover',e=>e.preventDefault());
-addEventListener('drop',e=>{e.preventDefault();dc=0;$('drop').style.display='none';if(!$('dlg').open){fileMode='bulk';bulk(e.dataTransfer.files)}});
+addEventListener('drop',e=>{e.preventDefault();dc=0;$('drop').style.display='none';onDrop(e,$('dlg').open?'edit':'bulk')});
 // filters
 document.addEventListener('click',e=>{if(e.target.closest('a'))return;const cd=e.target.closest('.card[data-id]');if(cd){open(items.find(i=>i.id===cd.dataset.id));return}const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(UI[b.id]){UI[b.id]();return}
