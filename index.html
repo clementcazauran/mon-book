@@ -157,6 +157,7 @@ body.side main{margin-right:440px}
 .cl .cn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cl .cc{color:var(--mut);font-size:13px;font-variant-numeric:tabular-nums}
 .cl .btn{padding:7px 10px;font-size:13px}
+.cl .ib{flex:none;width:40px;height:40px}
 .cl input{flex:1;min-width:0;background:var(--bg);border:1px solid var(--ln);border-radius:6px;padding:8px 10px;font-size:16px;color:var(--ink)}
 .cl .hint{flex-basis:100%;font-size:13px;color:var(--mut);margin:0}
 .cl .ask{flex-basis:100%;margin:0;color:var(--ink)}
@@ -599,7 +600,7 @@ const drawCats=force=>{drawDef();const L=$('catL');if(!force&&L.contains(documen
   const row=c=>{const n=items.filter(i=>i.cat===c).length;
     if(catDel===c)return `<div class="cr"><p class="ask">Supprimer « ${esc(c)} » et ${n>1?`ses ${n} fiches`:'sa fiche'} ? Elle${n>1?'s':''} disparaîtr${n>1?'ont':'a'} aussi de ton iPhone et de ton Drive.</p><button class="btn dang" data-cdelok>Tout supprimer</button><button class="btn" data-cx>Annuler</button></div>`;
     if(catEd===c)return `<div class="cr"><input data-ci value="${esc(c)}" maxlength="40" aria-label="Nouveau nom de ${esc(c)}"><button class="btn p" data-cok>OK</button><button class="btn" data-cx>Annuler</button><p class="hint" data-ch></p></div>`;
-    return `<div class="cr"><span class="cn">${esc(c)}</span><span class="cc">${n}</span><button class="btn" data-cren="${esc(c)}">Renommer</button><button class="btn" data-cdel="${esc(c)}">Supprimer</button></div>`};
+    return `<div class="cr"><span class="cn">${esc(c)}</span><span class="cc">${n}</span><button class="ib" data-cren="${esc(c)}" aria-label="Renommer ${esc(c)}" title="Renommer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button><button class="ib dl" data-cdel="${esc(c)}" aria-label="Supprimer ${esc(c)}" title="Supprimer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button></div>`};
   L.innerHTML=CATS.map(row).join('')+(catEd===''?`<div class="cr"><input data-ci value="" maxlength="40" placeholder="Ex. Voyage, Vélo, Cuisine" aria-label="Nom de la nouvelle catégorie"><button class="btn p" data-cok>Ajouter</button><button class="btn" data-cx>Annuler</button><p class="hint" data-ch></p></div>`:'<button class="btn cadd" data-cnew>+ Nouvelle catégorie</button>');
   const i=L.querySelector('[data-ci]');if(i){i.focus();if(catEd)i.select()}};
 const catHint=()=>{const i=$('catL').querySelector('[data-ci]'),h=$('catL').querySelector('[data-ch]');if(!i||!h)return;const v=i.value.trim();
