@@ -159,6 +159,8 @@ body.side main{margin-right:440px}
 .cl .btn{padding:7px 10px;font-size:13px}
 .cl input{flex:1;min-width:0;background:var(--bg);border:1px solid var(--ln);border-radius:6px;padding:8px 10px;font-size:16px;color:var(--ink)}
 .cl .hint{flex-basis:100%;font-size:13px;color:var(--mut);margin:0}
+.cl .ask{flex-basis:100%;margin:0;color:var(--ink)}
+.cl .btn.dang{color:#ff8a75;border-color:#ff8a7566}
 .cl .cadd{margin-top:12px;justify-self:start}
 .cdef{display:grid;gap:4px;font-size:13px;color:var(--mut);margin-top:12px}
 .cdef select{background:var(--bg);border:1px solid var(--ln);border-radius:6px;padding:9px 10px;font-size:16px;color:var(--ink);width:100%}
@@ -271,8 +273,8 @@ body.side main{margin-right:0}
     <hr>
     <h2>Catégories</h2>
     <label class="cdef">Catégorie par défaut<select id="defSel"></select></label>
-    <p>Une nouvelle fiche va dans la catégorie affichée, ou dans celle-ci si tu es sur « Toutes les catégories ».</p>
-    <p>Pour regrouper deux catégories, renomme l’une avec le nom de l’autre. Seule une catégorie vide peut être supprimée.</p>
+    <p>Une nouvelle fiche va dans la catégorie affichée, ou dans celle-ci si tu es sur « Toutes les catégories ». Avec « Aucune », elle reste sans catégorie et n’apparaît que dans « Toutes les catégories ».</p>
+    <p>Pour regrouper deux catégories, renomme l’une avec le nom de l’autre.</p>
     <div id="catL" class="cl"></div>
     <p id="instHint" hidden><br>Pour l’installer sur ton iPhone : dans Safari, touche Partager puis « Sur l’écran d’accueil ».</p>
   </div>
@@ -286,8 +288,8 @@ const COLS=[['rouge','#e5484d'],['orange','#f76b15'],['jaune','#f5d90a'],['vert'
 const PR=['€','€€','€€€','€€€€'];
 const ORDER=[null,...CATS];
 const BASE_CATS=[...CATS];let ucats=[],defc={n:'',u:0};
-const defCat=()=>CATS.includes(defc.n)?defc.n:CATS[0];
-const normDef=d=>d&&d.n?{n:String(d.n),u:+d.u||0}:{n:'',u:0};
+const defCat=()=>defc.u&&!defc.n?'':CATS.includes(defc.n)?defc.n:CATS[0];
+const normDef=d=>d?{n:String(d.n||''),u:+d.u||0}:{n:'',u:0};
 const mergeCats=(a,b)=>{const m=new Map();for(const c of [...a,...b]){if(!c||!c.n)continue;const u=+c.u||0;if(m.has(c.n)&&u<=m.get(c.n).u)continue;
   const x={n:String(c.n),u,o:c.o!=null?+c.o:u};if(c.del)x.del=1;m.set(c.n,x)}return [...m.values()].sort((x,y)=>x.o-y.o||x.u-y.u)};
 const catMeta=()=>{const m=new Map(BASE_CATS.map((n,i)=>[n,{n,u:0,o:i}]));for(const c of ucats){const b=m.get(c.n);if(!b||c.u>=b.u)m.set(c.n,c)}return m};
@@ -320,11 +322,11 @@ const match=(it,skip)=>{
   return true};
 const syncCats=()=>{const u=[...new Set([...[...catMeta().values()].filter(c=>!c.del).sort((a,b)=>a.o-b.o).map(c=>c.n),...items.map(i=>i.cat)].filter(Boolean))];
   if(u.join('\n')!==CATS.join('\n')){CATS.splice(0,CATS.length,...u);ORDER.splice(0,ORDER.length,null,...u)}fillCatSel()};
-const fillCatSel=()=>{const sl=$('fCat');const v=sl.value;sl.innerHTML=CATS.map(c=>`<option>${esc(c)}</option>`).join('')+'<option value="__new">+ Nouvelle catégorie…</option>';if(v)sl.value=v};
+const fillCatSel=()=>{const sl=$('fCat');const v=sl.value;sl.innerHTML='<option value="">Sans catégorie</option>'+CATS.map(c=>`<option>${esc(c)}</option>`).join('')+'<option value="__new">+ Nouvelle catégorie…</option>';if(v!==undefined)sl.value=v};
 const render=()=>{
   syncCats();renderBar();if($('set').open)drawCats();
   const card=it=>{const pr=it.price?`<b class="pc">${PR[it.price-1]}</b>`:'';
-    const im=src(it);return `<div class="card ${im?'pic':'txt'}" data-id="${esc(it.id)}" role="button" tabindex="0" aria-label="${esc(it.name)}">${im?`<img src="${im}" alt="">`:''}<div class="cb"><div class="top"><div class="nm">${esc(it.name)}</div>${pr?`<div class="rt">${pr}</div>`:''}</div><div class="meta"><span>${esc(it.brand&&it.brand!==it.name?it.brand:it.cat)}</span>${safe(it.link)?`<a class="go" href="${esc(it.link)}" target="_blank" rel="noopener" aria-label="Ouvrir le site de ${esc(it.brand||it.name)}" title="Ouvrir le site"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>`:''}</div></div></div>`};
+    const im=src(it);return `<div class="card ${im?'pic':'txt'}" data-id="${esc(it.id)}" role="button" tabindex="0" aria-label="${esc(it.name)}">${im?`<img src="${im}" alt="">`:''}<div class="cb"><div class="top"><div class="nm">${esc(it.name)}</div>${pr?`<div class="rt">${pr}</div>`:''}</div><div class="meta"><span>${esc(it.brand&&it.brand!==it.name?it.brand:it.cat||'Sans catégorie')}</span>${safe(it.link)?`<a class="go" href="${esc(it.link)}" target="_blank" rel="noopener" aria-label="Ouvrir le site de ${esc(it.brand||it.name)}" title="Ouvrir le site"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>`:''}</div></div></div>`};
   const filt=F.cols.size||F.pr.size;
   const empty=c=>!items.length?`<div class="empty">Ton book est vide sur cet appareil. Ajoute une fiche, ou connecte Google Drive pour retrouver celles de tes autres appareils.<br><button class="btn" id="addEmpty">Ajouter une fiche</button> <button class="btn" id="syEmpty">Synchro et sauvegarde</button></div>`
     :F.q?`<div class="empty">Rien ne correspond à « ${esc(F.q)} »${filt?' avec ces filtres':''}.<br><button class="btn" id="${filt?'clr':'clrQ'}">${filt?'Tout effacer':'Effacer la recherche'}</button></div>`
@@ -590,13 +592,14 @@ const drawSync=()=>{const on=!!A.get().on;$('syBtn').dataset.s=on?stat:'off';
   $('syGo').textContent=L[s];$('syGo').hidden=!CLIENT_ID;$('syGo').disabled=s==='busy'||s==='offline';$('syOff').hidden=!on};
 // ---- settings panel ----
 let setT;
-let catEd=null;
-const drawDef=()=>{const sl=$('defSel');sl.innerHTML=CATS.map(c=>`<option>${esc(c)}</option>`).join('');sl.value=defCat()};
-$('defSel').onchange=()=>{defc={n:$('defSel').value,u:Date.now()};save();toast(`Catégorie par défaut : « ${defc.n} »`)};
+let catEd=null,catDel=null;
+const drawDef=()=>{const sl=$('defSel');sl.innerHTML='<option value="">Aucune</option>'+CATS.map(c=>`<option>${esc(c)}</option>`).join('');sl.value=defCat()};
+$('defSel').onchange=()=>{defc={n:$('defSel').value,u:Date.now()};save();toast(defc.n?`Catégorie par défaut : « ${defc.n} »`:'Pas de catégorie par défaut')};
 const drawCats=force=>{drawDef();const L=$('catL');if(!force&&L.contains(document.activeElement)&&document.activeElement.tagName==='INPUT')return;
   const row=c=>{const n=items.filter(i=>i.cat===c).length;
+    if(catDel===c)return `<div class="cr"><p class="ask">Supprimer « ${esc(c)} » et ${n>1?`ses ${n} fiches`:'sa fiche'} ? Elle${n>1?'s':''} disparaîtr${n>1?'ont':'a'} aussi de ton iPhone et de ton Drive.</p><button class="btn dang" data-cdelok>Tout supprimer</button><button class="btn" data-cx>Annuler</button></div>`;
     if(catEd===c)return `<div class="cr"><input data-ci value="${esc(c)}" maxlength="40" aria-label="Nouveau nom de ${esc(c)}"><button class="btn p" data-cok>OK</button><button class="btn" data-cx>Annuler</button><p class="hint" data-ch></p></div>`;
-    return `<div class="cr"><span class="cn">${esc(c)}</span><span class="cc">${n}</span><button class="btn" data-cren="${esc(c)}">Renommer</button>${n?'':`<button class="btn" data-cdel="${esc(c)}">Supprimer</button>`}</div>`};
+    return `<div class="cr"><span class="cn">${esc(c)}</span><span class="cc">${n}</span><button class="btn" data-cren="${esc(c)}">Renommer</button><button class="btn" data-cdel="${esc(c)}">Supprimer</button></div>`};
   L.innerHTML=CATS.map(row).join('')+(catEd===''?`<div class="cr"><input data-ci value="" maxlength="40" placeholder="Ex. Voyage, Vélo, Cuisine" aria-label="Nom de la nouvelle catégorie"><button class="btn p" data-cok>Ajouter</button><button class="btn" data-cx>Annuler</button><p class="hint" data-ch></p></div>`:'<button class="btn cadd" data-cnew>+ Nouvelle catégorie</button>');
   const i=L.querySelector('[data-ci]');if(i){i.focus();if(catEd)i.select()}};
 const catHint=()=>{const i=$('catL').querySelector('[data-ci]'),h=$('catL').querySelector('[data-ch]');if(!i||!h)return;const v=i.value.trim();
@@ -611,11 +614,15 @@ const catOk=()=>{const i=$('catL').querySelector('[data-ci]');if(!i)return;const
 $('catL').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if('cren' in d){catEd=d.cren;drawCats(1);catHint()}
   else if('cnew' in d){catEd='';drawCats(1)}
-  else if('cx' in d){catEd=null;drawCats(1)}
+  else if('cx' in d){catEd=null;catDel=null;drawCats(1)}
+  else if('cdelok' in d)delCat(catDel);
   else if('cok' in d)catOk();
-  else if('cdel' in d){const A=d.cdel;if(items.some(i=>i.cat===A))return;const m=catMeta().get(A)||{o:Date.now()};
-    ucats=mergeCats(ucats,[{n:A,u:Date.now(),o:m.o,del:1}]);if(F.cat===A)F.cat=null;save();render();drawCats(1);
-    toast(`Catégorie « ${A} » supprimée`,()=>{ucats=mergeCats(ucats,[{n:A,u:Date.now(),o:m.o}]);save();render();drawCats(1)})}});
+  else if('cdel' in d){catEd=null;if(items.some(i=>i.cat===d.cdel)){catDel=d.cdel;drawCats(1)}else delCat(d.cdel)}});
+const delCat=A=>{if(A==null)return;const now=Date.now(),gone=items.filter(i=>i.cat===A),ids=new Set(gone.map(i=>i.id)),m=catMeta().get(A)||{o:now};
+  items=items.filter(i=>!ids.has(i.id));tomb=[...tomb.filter(t=>!ids.has(t.id)),...gone.map(i=>({id:i.id,u:now}))];
+  ucats=mergeCats(ucats,[{n:A,u:now,o:m.o,del:1}]);if(defc.n===A)defc={n:'',u:0};const here=F.cat===A;catDel=null;save();render();if(here)goTo(0,false);drawCats(1);
+  const k=gone.length;toast(k?`« ${A} » et ${k>1?`ses ${k} fiches supprimées`:'sa fiche supprimée'}`:`Catégorie « ${A} » supprimée`,()=>{const t=Date.now();
+    tomb=tomb.filter(x=>!ids.has(x.id));items=[...gone.map(i=>({...i,u:t})),...items];ucats=mergeCats(ucats,[{n:A,u:t,o:m.o}]);save();render();drawCats(1)})};
 $('catL').addEventListener('input',catHint);
 $('catL').addEventListener('keydown',e=>{if(e.target.matches('[data-ci]')){if(e.key==='Enter'){e.preventDefault();catOk()}else if(e.key==='Escape'){e.stopPropagation();catEd=null;drawCats(1)}}});
 const openSet=()=>{catEd=null;drawCats(1);if($('dlg').open){closeEd();if($('dlg').open)return}const d=$('set');drawSync();$('instHint').hidden=!(/iP(hone|ad|od)/.test(navigator.userAgent)&&!navigator.standalone);d.classList.remove('out');clearTimeout(setT);if(!d.open){d.show();document.body.classList.add('side');requestAnimationFrame(()=>setTrack(0,false))}};
@@ -626,7 +633,7 @@ const importFile=async f=>{let d;try{d=JSON.parse(await f.text())}catch(e){toast
   const arr=Array.isArray(d)?d:d&&Array.isArray(d.items)?d.items:d&&Array.isArray(d.tomb)?[]:null;if(!Array.isArray(arr)){toast('Ce fichier n’est pas une sauvegarde Mon book.');return}
   toast('Import en cours…');const now=Date.now();const inc=[];
   for(const it of arr){if(!it||!it.id||!it.name)continue;
-    const x={id:String(it.id),cat:String(it.cat||'').trim()||CATS[0],name:String(it.name),brand:String(it.brand||''),price:[0,1,2,3,4].includes(+it.price)?+it.price:0,tags:Array.isArray(it.tags)?it.tags.map(String):[],link:String(it.link||''),note:String(it.note||''),colors:Array.isArray(it.colors)?it.colors.filter(c=>COLS.some(k=>k[0]===c)):[],img:'',u:+it.u||now};
+    const x={id:String(it.id),cat:String(it.cat||'').trim(),name:String(it.name),brand:String(it.brand||''),price:[0,1,2,3,4].includes(+it.price)?+it.price:0,tags:Array.isArray(it.tags)?it.tags.map(String):[],link:String(it.link||''),note:String(it.note||''),colors:Array.isArray(it.colors)?it.colors.filter(c=>COLS.some(k=>k[0]===c)):[],img:'',u:+it.u||now};
     if(typeof it.img==='string'&&it.img.startsWith('data:image/')){try{x.img=await storeImg(await toBlob(it.img))}catch(e){}}
     inc.push(x)}
   const tb=(d&&Array.isArray(d.tomb)?d.tomb:[]).filter(t=>t&&t.id&&+t.u).map(t=>({id:String(t.id),u:+t.u}));
