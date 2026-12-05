@@ -321,7 +321,7 @@ body.side main{margin-right:0}
     <h2>Tags automatiques</h2>
     <p>Déduits du nom et de la marque. Avec une clé Gemini gratuite (Google AI Studio), l’IA regarde aussi la photo.</p>
     <label class="cdef">Clé API Gemini · reste sur cet appareil<input id="aiKey" type="password" autocomplete="off" spellcheck="false" placeholder="AIza…"></label>
-    <div class="acts" style="margin-top:10px"><button class="btn" id="tgBtn">Taguer toutes les fiches</button></div>
+    <div class="acts" style="margin-top:10px"><button class="btn" id="tgBtn">Taguer les nouvelles fiches</button></div>
     <hr>
     <p class="thl" style="margin-top:4px">Accentuation</p>
     <div id="thA" class="th"></div>
@@ -549,7 +549,7 @@ const drawEd=()=>{
 const safe=u=>/^https?:\/\//i.test(u||'');
 const open=(it)=>{cur=it||null;draft=it?{...it,colors:[...it.colors],tags:[...it.tags]}:{id:'n'+Date.now(),cat:F.cat===NOCAT?'':F.cat||defCat(),name:'',brand:'',price:0,tags:[],link:'',note:'',colors:[],img:''};
   $('fName').value=draft.name;$('fBrand').value=draft.brand;fillCatSel();$('fCat').value=draft.cat;$('ncW').hidden=true;$('fNewCat').value='';$('fTags').value=draft.tags.join(', ');$('fLink').value=draft.link;$('fNote').value=draft.note;drawEd();snap=edState();asked=false;const d=$('dlg');d.classList.remove('out');clearTimeout(edT);d.scrollTop=0;if(!d.open){d.show();document.body.classList.add('side');requestAnimationFrame(()=>setTrack(0,false))}};
-const photo=async f=>{if(!f||!f.type.startsWith('image/'))return;try{const r=await analyse(f);draft.img=await storeImg(r.img);draft.colors=r.colors;if(!$('fName').value)$('fName').value=f.name.replace(/\.[^.]+$/,'').replace(/[-_]+/g,' ');drawEd();if(!extBusy)suggestTags()}catch(e){toast('Impossible de lire cette photo. Essaie un JPG, un PNG ou un GIF.')}};
+const photo=async f=>{if(!f||!f.type.startsWith('image/'))return;try{const r=await analyse(f);draft.img=await storeImg(r.img);draft.colors=r.colors;delete draft.ai;if(!$('fName').value)$('fName').value=f.name.replace(/\.[^.]+$/,'').replace(/[-_]+/g,' ');drawEd();if(!extBusy)suggestTags()}catch(e){toast('Impossible de lire cette photo. Essaie un JPG, un PNG ou un GIF.')}};
 let fileMode='bulk';
 $('pz').onclick=()=>{fileMode='edit';$('file').click()};
 $('pz').ondragover=e=>{e.preventDefault()};
@@ -813,20 +813,20 @@ let tagRun=0;
 const suggestTags=async()=>{if(cur||!draft)return;const id=draft.id,run=++tagRun;
   const it={name:$('fName').value,brand:$('fBrand').value,note:$('fNote').value,link:$('fLink').value,cat:$('fCat').value,tags:$('fTags').value.split(',').map(t=>t.trim()).filter(Boolean)};
   const add=t=>{if(!draft||draft.id!==id||run!==tagRun)return;const now=$('fTags').value.split(',').map(x=>x.trim()).filter(Boolean);$('fTags').value=mergeTags(now,t).join(', ')};
-  add(ruleTags(it));
-  if(!aiKey())return;try{const b=draft.img?await blobOf(draft):null;const t=await aiTags({...it,tags:$('fTags').value.split(',').map(x=>x.trim()).filter(Boolean)},b);if(t)add(t)}catch(e){}};
-// all fiches: rules for every fiche, Gemini for photos not yet seen (8 per request, saved as it goes, undoable)
+  add(ruleTags(it));draft.tg=1;
+  if(!aiKey()||!draft.img)return;try{const b=await blobOf(draft);const t=await aiTags({...it,tags:$('fTags').value.split(',').map(x=>x.trim()).filter(Boolean)},b);if(t&&draft&&draft.id===id&&run===tagRun){add(t);draft.ai=1}}catch(e){}};
+// only fiches not done yet: rules once per fiche (tg), Gemini once per photo (ai); 8 per request, saved as it goes, undoable
 const tagAll=async()=>{const b=$('tgBtn');if(b.disabled)return;b.disabled=true;const old=new Map();let n=0,fail=0;const key=aiKey();aiWarned=false;
   const save1=(it,t)=>{const nt=mergeTags(it.tags,t);if(nt.join()!==it.tags.join()){if(!old.has(it.id))old.set(it.id,it.tags);it.tags=nt;it.u=Date.now();n++}};
-  for(const it of items)save1(it,ruleTags(it));if(n)save();
+  let marked=0;for(const it of items)if(!it.tg){save1(it,ruleTags(it));it.tg=1;it.u=Date.now();marked++}if(marked)save();
   if(key){const L=items.filter(i=>i.img&&!i.ai);let done=0;
     for(let i=0;i<L.length;i+=8){const part=L.slice(i,i+8);b.textContent=`Tags IA… ${done}/${L.length}`;
       try{const g=[];for(const it of part){let blob=null;try{blob=await blobOf(it)}catch(e){}g.push({it,blob})}
         const out=await aiBatch(g);fail=0;part.forEach((it,j)=>{if(out[j]){save1(it,out[j]);it.ai=1;it.u=Date.now()}});save();render()}
       catch(e){if(++fail>1||aiWarned)break}
       done=Math.min(L.length,i+8);b.textContent=`Tags IA… ${done}/${L.length}`}}
-  b.disabled=false;b.textContent='Taguer toutes les fiches';if(n){save();render()}
-  toast(n?`Tags ajoutés sur ${n} fiche${n>1?'s':''}`:'Aucun nouveau tag',n?()=>{const t=Date.now();for(const it of items)if(old.has(it.id)){it.tags=old.get(it.id);delete it.ai;it.u=t}save();render()}:null)};
+  b.disabled=false;b.textContent='Taguer les nouvelles fiches';if(n){save();render()}
+  toast(n?`Tags ajoutés sur ${n} fiche${n>1?'s':''}`:'Toutes les fiches sont déjà taguées',n?()=>{const t=Date.now();for(const it of items)if(old.has(it.id)){it.tags=old.get(it.id);delete it.ai;delete it.tg;it.u=t}save();render()}:null)};
 $('tgBtn').onclick=tagAll;
 $('aiKey').value=aiKey();
 $('aiKey').addEventListener('change',e=>{const v=e.target.value.trim();try{v?localStorage.setItem(AIK,v):localStorage.removeItem(AIK)}catch(err){}aiWarned=false;toast(v?'Clé Gemini enregistrée sur cet appareil':'Clé Gemini retirée')});
