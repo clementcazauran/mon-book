@@ -509,12 +509,12 @@ const rank=(px,S=64)=>{const N=S*S,ok=i=>px[i*4+3]>=128,rgb=i=>[px[i*4],px[i*4+1
 const loadImg=f=>new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>ok(im);im.onerror=ko;im.src=r.result};r.onerror=ko;r.readAsDataURL(f)});
 const analyse=async f=>{const im=await loadImg(f);const sc=Math.min(1,500/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);const x=c.getContext('2d');x.drawImage(im,0,0,c.width,c.height);
   const s=document.createElement('canvas');s.width=s.height=64;const y=s.getContext('2d');y.drawImage(im,0,0,64,64);
-  return {img:c.toDataURL('image/jpeg',.8),colors:rank(y.getImageData(0,0,64,64).data)}};
+  return {img:f.type==='image/gif'?f:await toBlob(c.toDataURL('image/jpeg',.8)),colors:rank(y.getImageData(0,0,64,64).data)}};
 // editor
 let cur=null,draft=null;
 $('fCat').onchange=()=>{const nw=$('fCat').value==='__new';$('ncW').hidden=!nw;if(nw){$('fNewCat').value='';$('fNewCat').focus()}};
 const drawEd=()=>{
-  $('pz').innerHTML=draft.img?`<img src="${src(draft)}" alt=""><span class="chg">Changer la photo</span>`:'<p><b style="color:var(--ink);font-weight:500">Ajouter une photo</b><br>Les couleurs seront détectées automatiquement</p>';
+  $('pz').innerHTML=draft.img?`<img src="${src(draft)}" alt=""><span class="chg">Changer la photo</span>`:'<p><b style="color:var(--ink);font-weight:500">Ajouter une photo ou un GIF</b><br>Les couleurs seront détectées automatiquement</p>';
   $('fPr').innerHTML=['Non précisé',...PR].map((p,i)=>`<button type="button" class="pill${draft.price===i?' on':''}" data-fp="${i}">${p}</button>`).join('');
   $('fCol').innerHTML=COLS.map(([k,h])=>`<button type="button" class="dot${draft.colors.includes(k)?' on':''}" style="background:${h}" data-fc="${k}" aria-label="${k}" title="${k}"></button>`).join('');
   $('fColNote').textContent=draft.img?'· détectées sur la photo':'';
@@ -522,7 +522,7 @@ const drawEd=()=>{
 const safe=u=>/^https?:\/\//i.test(u||'');
 const open=(it)=>{cur=it||null;draft=it?{...it,colors:[...it.colors],tags:[...it.tags]}:{id:'n'+Date.now(),cat:F.cat===NOCAT?'':F.cat||defCat(),name:'',brand:'',price:0,tags:[],link:'',note:'',colors:[],img:''};
   $('fName').value=draft.name;$('fBrand').value=draft.brand;fillCatSel();$('fCat').value=draft.cat;$('ncW').hidden=true;$('fNewCat').value='';$('fTags').value=draft.tags.join(', ');$('fLink').value=draft.link;$('fNote').value=draft.note;drawEd();snap=edState();asked=false;const d=$('dlg');d.classList.remove('out');clearTimeout(edT);d.scrollTop=0;if(!d.open){d.show();document.body.classList.add('side');requestAnimationFrame(()=>setTrack(0,false))}};
-const photo=async f=>{if(!f||!f.type.startsWith('image/'))return;try{const r=await analyse(f);draft.img=await storeImg(await toBlob(r.img));draft.colors=r.colors;if(!$('fName').value)$('fName').value=f.name.replace(/\.[^.]+$/,'').replace(/[-_]+/g,' ');drawEd()}catch(e){toast('Impossible de lire cette photo. Essaie un JPG ou un PNG.')}};
+const photo=async f=>{if(!f||!f.type.startsWith('image/'))return;try{const r=await analyse(f);draft.img=await storeImg(r.img);draft.colors=r.colors;if(!$('fName').value)$('fName').value=f.name.replace(/\.[^.]+$/,'').replace(/[-_]+/g,' ');drawEd()}catch(e){toast('Impossible de lire cette photo. Essaie un JPG, un PNG ou un GIF.')}};
 let fileMode='bulk';
 $('pz').onclick=()=>{fileMode='edit';$('file').click()};
 $('pz').ondragover=e=>{e.preventDefault()};
@@ -546,7 +546,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&$('dlg').open&&!pk)closeEd()
 $('fDel').onclick=()=>{const i=items.findIndex(x=>x.id===cur.id);if(i<0){closeEd(true);return}const gone=items[i];items.splice(i,1);tomb=tomb.filter(t=>t.id!==gone.id);tomb.push({id:gone.id,u:Date.now()});save();closeEd(true);render();toast(`« ${gone.name} » supprimée`,()=>{gone.u=Date.now();tomb=tomb.filter(t=>t.id!==gone.id);items.splice(Math.min(i,items.length),0,gone);save();render()})};
 // bulk add
 const bulk=async files=>{const imgs=[...files].filter(f=>f.type.startsWith('image/'));if(!imgs.length)return;if(imgs.length===1){open();photo(imgs[0]);return}
-  let n=0;for(const f of imgs){try{const r=await analyse(f);r.img=await storeImg(await toBlob(r.img));items.unshift({id:'n'+Date.now()+n,cat:F.cat===NOCAT?'':F.cat||defCat(),name:f.name.replace(/\.[^.]+$/,'').replace(/[-_]+/g,' '),brand:'',price:0,tags:[],link:'',note:'',...r,u:Date.now()});n++}catch(e){}}
+  let n=0;for(const f of imgs){try{const r=await analyse(f);r.img=await storeImg(r.img);items.unshift({id:'n'+Date.now()+n,cat:F.cat===NOCAT?'':F.cat||defCat(),name:f.name.replace(/\.[^.]+$/,'').replace(/[-_]+/g,' '),brand:'',price:0,tags:[],link:'',note:'',...r,u:Date.now()});n++}catch(e){}}
   if(save())toast(n?`${n} fiche${n>1?'s':''} ajoutée${n>1?'s':''}`:'Impossible de lire ces photos. Essaie des JPG ou des PNG.');render()};
 $('file').onchange=e=>{const fs=e.target.files;if(fileMode==='edit')photo(fs[0]);else bulk(fs);e.target.value=''};
 $('addBtn').onclick=()=>open();
