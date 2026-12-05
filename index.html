@@ -777,6 +777,18 @@ const UI={
   syOff:()=>{const t=A.get().t;if(t)fetch('https://oauth2.googleapis.com/revoke?token='+encodeURIComponent(t),{method:'POST'}).catch(()=>{});A.set({});folderId=null;setStat('off');toast('Google Drive déconnecté. Tes fiches restent sur cet appareil.')},
   imBtn:()=>$('imFile').click(),
   exBtn:()=>exportFile().catch(()=>toast('L’export n’a pas abouti.'))};
+// ---- Chrome extension: fiches sent from another tab arrive here (image, name, brand, link, price) ----
+const tierOf=p=>!(p>0)?0:p<50?1:p<150?2:p<500?3:4;
+const extQ=[];let extT=null;
+const extNext=async()=>{if(!extQ.length||$('dlg').open)return;const d=extQ.shift();open();
+  try{if(typeof d.img==='string'&&d.img.startsWith('data:image/')){const b=await toBlob(d.img);await photo(new File([b],'',{type:b.type}))}
+    else if(/^https?:/i.test(d.img||'')){const f=await fromUrl(d.img);if(f)await photo(f);else{draft.img=d.img;draft.colors=[];drawEd()}}}catch(e){}
+  if(d.name)$('fName').value=String(d.name).slice(0,120);if(d.brand)$('fBrand').value=String(d.brand).slice(0,60);
+  if(/^https?:/i.test(d.link||''))$('fLink').value=d.link;const t=tierOf(+d.price);if(t){draft.price=t;drawEd()}
+  window.postMessage({type:'monbook-added'},location.origin)};
+addEventListener('message',e=>{if(e.source!==window||!e.data)return;
+  if(e.data.type==='monbook-ping')window.postMessage({type:'monbook-ready'},location.origin);
+  if(e.data.type==='monbook-add'&&e.data.item){extQ.push(e.data.item);extNext();clearInterval(extT);extT=setInterval(()=>{if(!extQ.length){clearInterval(extT);return}extNext()},600)}});
 // ---- start ----
 (async()=>{
   authReturn();
@@ -788,6 +800,7 @@ const UI={
   // signed in before but the 1-hour token ran out: get a fresh one silently (quick round trip to Google)
   const a=A.get(),tried=sessionStorage.getItem('mb-silent');
   if(CLIENT_ID&&a.on&&!token()&&navigator.onLine&&tried!=='fail'&&!(tried&&Date.now()-tried<60000)){connect(true);return}
+  window.postMessage({type:'monbook-ready'},location.origin);
   sync();
 })();
 
