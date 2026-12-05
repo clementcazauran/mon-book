@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0A0A0A">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Mon book">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>Mon book</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday tool, calm and quiet so the images speak
+   IDEA a dark asset library (Eagle-like): sidebar of shelves, a wall of pinned cards
+   PICTURE the masonry wall itself, opening full of the imported wishlist
+   COLOUR #0A0A0A ground; #8C271E brick warms surfaces, selections and fine details; #FF8811 only on the add/save actions and focus ring
+   TYPE Schibsted Grotesk for names (editorial grotesque), IBM Plex Sans for UI, IBM Plex Mono for prices and metadata (product-label feel)
+   LAYOUT one toolbar (search, category, tags, colours, price, add) over the wall; phone: icon-only filters, floating + */
+:root{color-scheme:dark;--bg:#0A0A0A;--sec:#8C271E;--acc:#FF8811;--sf:#160e0d;--sf2:#1e1210;--ln:#36201c;--ink:#f4efec;--mut:#a9958f;--mix:color-mix(in srgb,#8C271E 55%,#FF8811)}
+::selection{background:var(--sec);color:#fff}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.app{height:100%}
+.brand{font:600 21px/1 "Schibsted Grotesk",sans-serif;letter-spacing:-.025em;padding-right:10px;flex:none;white-space:nowrap}
+.sec{margin-bottom:22px}
+.sec h3{font-size:13px;font-weight:500;color:var(--mut);margin:0 8px 6px}
+.nav{display:flex;align-items:center;justify-content:space-between;width:100%;border:0;background:none;padding:8px;border-radius:6px;text-align:left}
+.nav:hover{background:var(--sf)}
+.nav.on{background:var(--sf2)}
+.nav span:last-child{color:var(--mut);font-size:13px;font-variant-numeric:tabular-nums}
+.sw{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;padding:0 8px}
+.dot{aspect-ratio:1;border-radius:50%;border:1px solid #ffffff22;position:relative;padding:0}
+.dot.on{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ink)}
+.dot.off{opacity:.25}
+.pr{display:flex;gap:6px;padding:0 8px;flex-wrap:wrap}
+.pill{border:1px solid var(--ln);background:none;border-radius:6px;padding:6px 11px;font-size:13px;white-space:nowrap}
+.pill:hover{border-color:var(--mut)}
+.pill.on{background:var(--sec);color:#fff;border-color:var(--sec)}
+.hint{font-size:13px;color:var(--mut);padding:0 8px;margin:8px 0 0}
+main{display:flex;flex-direction:column;height:100%;overflow:hidden}
+.bar{display:flex;gap:10px;align-items:center;padding:14px 20px;background:var(--bg);border-bottom:1px solid var(--ln)}
+.fl{display:flex;gap:10px;align-items:center;flex:1;overflow-x:auto;scrollbar-width:none;padding:2px;margin:-2px}
+.fl::-webkit-scrollbar{display:none}
+.search{flex:none;width:42px;height:42px;display:flex;align-items:center;gap:8px;background:var(--sf);border:1px solid var(--ln);border-radius:6px;padding:0 13px;cursor:pointer;overflow:hidden;transition:width .42s cubic-bezier(.22,1,.36,1),border-color .25s,background .25s}
+.search svg{flex:none}
+.search:hover{border-color:var(--mut)}
+.search input{flex:1;width:0;border:0;background:none;outline:none;font-size:16px;opacity:0;transition:opacity .2s}
+.search.open{width:min(420px,40vw);border-color:var(--mix);background:var(--sf2);cursor:text}
+.search.open input{opacity:1;transition-delay:.12s}
+.search input::-webkit-search-cancel-button{filter:invert(1)}
+.add{flex:none;background:var(--acc);color:#0A0A0A;border:0;border-radius:6px;height:42px;padding:0 16px;font-weight:500;white-space:nowrap}
+.bar{position:relative}
+[hidden]{display:none!important}
+.dd{display:flex;align-items:center;gap:7px;height:42px;padding:0 12px 0 13px;border:1px solid var(--ln);background:var(--sf);border-radius:6px;white-space:nowrap;flex:none;max-width:200px}
+.dd .lb{overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center}
+.dd svg{flex:none}
+.dd .chev{opacity:.6;transition:transform .42s cubic-bezier(.22,1,.36,1)}
+.dd{transition:border-color .25s,background .25s,width .42s cubic-bezier(.22,1,.36,1),padding .42s cubic-bezier(.22,1,.36,1)}
+.dd:hover{border-color:var(--mut)}
+.tri{display:flex}.tri i{width:9px;height:9px;border-radius:50%;margin-right:-3px;border:1.5px solid var(--sf)}.tri i:last-child{margin-right:0}
+.eu1{font:500 15px/1 "IBM Plex Mono",ui-monospace,monospace;width:16px;text-align:center}
+.dd.on .ic{display:none}
+.lb i{width:12px;height:12px;border-radius:50%;border:1.5px solid var(--sf2);margin-right:-3px}
+.lb i:last-child{margin-right:0}
+.dd.on{border-color:var(--mix);background:color-mix(in srgb,var(--sec) 34%,var(--sf))}
+.dd[aria-expanded=true] .chev{transform:rotate(180deg)}
+.pop.wide{width:272px}
+.cg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px}
+.co{display:grid;justify-items:center;gap:3px;padding:9px 2px 7px;border:0;background:none;border-radius:6px;font-size:12px;color:var(--ink)}
+.co:hover{background:var(--sf)}
+.co .dot{width:24px;height:24px}
+.co .n{color:var(--mut);font-size:11px}
+.co.on{background:var(--sf)}
+.co.on .dot{box-shadow:0 0 0 2px var(--sf2),0 0 0 4px var(--ink)}
+.co.off{opacity:.35}
+.eu{font-weight:600;min-width:42px}
+.sub{color:var(--mut);font-size:13px}
+.pop{position:absolute;top:calc(100% - 6px);z-index:6;width:230px;max-height:min(62vh,460px);overflow-y:auto;background:var(--sf2);border:1px solid var(--ln);border-radius:6px;box-shadow:0 12px 30px #0009;padding:6px;transform-origin:top left;opacity:0;transform:translateY(-8px) scale(.96);transition:opacity .3s cubic-bezier(.22,1,.36,1),transform .42s cubic-bezier(.22,1,.36,1)}
+.pop.in{opacity:1;transform:none}
+.pop.stag .opt,.pop.stag .co{animation:rise .42s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(var(--i)*22ms)}
+@keyframes rise{from{opacity:0;transform:translateY(-6px)}}
+.pophd{display:flex;gap:8px;align-items:center;justify-content:flex-end;padding:4px 4px 8px;position:sticky;top:-6px;background:var(--sf2);margin-top:-6px;padding-top:10px}
+.pophd input{flex:1;background:var(--bg);border:1px solid var(--ln);border-radius:6px;padding:8px 10px;font-size:16px;color:var(--ink)}
+.lnk{background:none;border:0;color:var(--mut);text-decoration:underline;padding:6px;font-size:13px}
+.opt{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;border:0;background:none;padding:10px;border-radius:6px;text-align:left;min-height:42px}
+.opt:hover{background:var(--sf)}
+.opt.on{background:var(--sf)}
+.opt span:first-child{display:flex;align-items:center;gap:10px}
+.opt .n{color:var(--mut);font-size:13px;font-variant-numeric:tabular-nums}
+.ck{width:16px;height:16px;border:1.5px solid var(--mut);border-radius:2px;flex:none;display:grid;place-items:center}
+.opt.on .ck{background:var(--sec);border-color:var(--sec)}
+.opt.on .ck::after{content:'';width:8px;height:4px;border:2px solid #fff;border-top:0;border-right:0;transform:translateY(-1px) rotate(-45deg)}
+.rd{width:16px;height:16px;border:1.5px solid var(--mut);border-radius:50%;flex:none}
+.opt.on .rd{border:5px solid var(--sec)}
+.cf{position:fixed;left:50%;top:84px;transform:translate(-50%,-8px) scale(.96);opacity:0;pointer-events:none;transition:opacity .25s,transform .35s cubic-bezier(.22,1,.36,1);background:var(--sf2);border:1px solid var(--sec);border-radius:6px;padding:8px 16px;display:flex;gap:10px;align-items:center;z-index:7;white-space:nowrap}
+.cf b{font-weight:500}
+.cf span{display:flex;gap:4px}
+.cf i{width:6px;height:6px;border-radius:50%;background:var(--ln)}
+.cf.show{opacity:1;transform:translate(-50%,0) scale(1)}
+.cf i{transition:background .3s,width .3s}
+.cf i.on{background:var(--ink);width:14px;border-radius:3px}
+.none{color:var(--mut);padding:10px;margin:0;font-size:14px}
+.pager{flex:1;overflow:hidden;position:relative;touch-action:pan-y}
+.track{display:flex;height:100%;will-change:transform}
+.panel{flex:0 0 100%;width:100%;height:100%;overflow-y:auto;overflow-x:hidden;padding:16px 20px 100px;overscroll-behavior-y:contain}
+.wall{columns:220px;column-gap:12px}
+.card{break-inside:avoid;margin:0 0 22px;background:none;border:0;border-radius:0;cursor:pointer;display:block;width:100%;text-align:left;padding:0;color:inherit}
+.card.txt{background:var(--sf);border-radius:3px;padding:16px 14px 14px}
+.card .nm{text-decoration:underline 1px transparent;text-underline-offset:3px;transition:text-decoration-color .2s}
+.card:hover .nm{text-decoration-color:currentColor}
+.card img{display:block;width:100%;height:auto;border-radius:3px}
+.card.pic .cb{padding:9px 1px 0}
+.nm{font:600 16px/1.12 "Schibsted Grotesk",sans-serif;letter-spacing:-.02em}
+.card.txt .nm{font-size:23px;line-height:1.1}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.rt{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:none;padding-top:2px}
+.pc{font:500 13px/1 "IBM Plex Mono",ui-monospace,monospace;color:var(--ink);white-space:nowrap}
+.meta{margin-top:6px;font:400 12px/1.4 "IBM Plex Mono",ui-monospace,monospace;color:var(--mut)}
+.card.txt .meta{margin-top:10px}
+.empty{text-align:center;color:var(--mut);padding:60px 20px}
+.empty button{margin-top:10px}
+dialog{position:fixed;inset:0 0 0 auto;margin:0;border:0;border-left:1px solid var(--ln);background:var(--bg);color:var(--ink);border-radius:0;padding:0;width:440px;max-width:100%;height:100%;max-height:100%;overflow-y:auto;z-index:8}
+dialog[open]{animation:slide .42s cubic-bezier(.22,1,.36,1)}
+dialog.out{transform:translateX(100%);transition:transform .3s cubic-bezier(.4,0,1,1)}
+@keyframes slide{from{transform:translateX(100%)}}
+.edh{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:var(--bg);border-bottom:1px solid var(--ln)}
+.eda{display:flex;gap:8px}
+.ib{width:42px;height:42px;display:grid;place-items:center;padding:0;background:none;border:1px solid var(--ln);border-radius:6px;color:var(--ink);transition:border-color .2s,color .2s,background .2s}
+.ib:hover{border-color:var(--mut)}
+.ib.dl:hover{color:#ff8a75;border-color:#ff8a7566}
+.ib.p{background:var(--acc);border-color:var(--acc);color:#0A0A0A}
+.ib.p:hover{background:color-mix(in srgb,var(--acc) 85%,#fff)}
+#fBack{border-color:transparent}
+#fBack:hover{border-color:var(--ln)}
+.ib .m{display:none}
+.ed{display:grid;grid-template-columns:minmax(0,1fr)}
+.pz{background:var(--sf);display:grid;place-items:center;min-height:240px;position:relative;cursor:pointer}
+.pz img{max-width:100%;max-height:56vh;display:block}
+body.side main{margin-right:440px}
+.pz p{color:var(--mut);text-align:center;padding:20px;margin:0}
+.fm{padding:20px;display:grid;gap:12px;align-content:start}
+.fm label{display:grid;gap:4px;font-size:13px;color:var(--mut)}
+.fm input,.fm select,.fm textarea{background:var(--bg);border:1px solid var(--ln);border-radius:6px;padding:9px 10px;font-size:16px;color:var(--ink);width:100%}
+.fm textarea{resize:vertical;min-height:60px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fm .sw{padding:0;grid-template-columns:repeat(12,1fr);gap:6px}
+.btn{border:1px solid var(--ln);background:none;border-radius:6px;padding:9px 14px;min-height:42px}
+.btn.p{background:var(--acc);color:#0A0A0A;border-color:var(--acc);font-weight:600}
+.btn.d{color:#ff8a75;border-color:#ff8a7544}
+.ft{font:600 26px/1.05 "Schibsted Grotesk",sans-serif;letter-spacing:-.025em;margin:0}
+.chg{position:absolute;left:12px;bottom:12px;background:#000b;color:#fff;border-radius:6px;padding:6px 10px;font-size:13px}
+.lk{color:var(--ink);font-size:13px;overflow-wrap:anywhere}
+.meta{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.meta span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.go{flex:none;display:grid;place-items:center;color:var(--mut);padding:6px;margin:-6px -6px -6px 0;border-radius:6px}
+.go:hover{color:var(--ink)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:6px;display:none;gap:14px;align-items:center;z-index:9;font-size:14px;max-width:calc(100% - 32px)}
+.toast button{background:none;border:0;color:var(--bg);font-weight:600;text-decoration:underline}
+.drop{position:fixed;inset:0;background:#0d0d0fdd;border:2px dashed var(--mut);display:none;place-items:center;z-index:8;font:600 26px "Schibsted Grotesk",sans-serif;letter-spacing:-.02em}
+/* app: safe areas (iPhone notch / home bar), sync button, settings panel */
+.bar{padding-top:max(14px,env(safe-area-inset-top))}
+.edh{padding-top:max(10px,env(safe-area-inset-top))}
+.panel{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+.toast{bottom:calc(24px + env(safe-area-inset-bottom))}
+.sy{position:relative;flex:none;border-color:transparent}
+.sy:hover{border-color:var(--ln)}
+.sy .st{position:absolute;top:8px;right:8px;width:7px;height:7px;border-radius:50%}
+.sy[data-s=ok] .st{background:#30a46c}
+.sy[data-s=busy] .st{background:var(--mut);animation:pl .8s infinite alternate}
+.sy[data-s=auth] .st,.sy[data-s=err] .st{background:var(--acc)}
+.sy[data-s=offline] .st{background:var(--mut)}
+@keyframes pl{to{opacity:.25}}
+.sb{padding:20px;display:grid;gap:12px;align-content:start}
+.sb h2{font:600 22px/1.1 "Schibsted Grotesk",sans-serif;letter-spacing:-.02em;margin:10px 0 0}
+.sb p{margin:0;color:var(--mut);font-size:14px}
+.sb .acts{display:flex;gap:8px;flex-wrap:wrap}
+.sb hr{border:0;border-top:1px solid var(--ln);margin:10px 0 0;width:100%}
+@media(max-width:760px){
+.app{grid-template-columns:minmax(0,1fr)}
+.brand{display:none}
+.bar{padding:12px 16px;padding-top:max(12px,env(safe-area-inset-top))}
+.add{width:42px;padding:0;font-size:22px;font-weight:400;display:grid;place-items:center}
+.add .t{display:none}
+.bar{gap:8px}
+.fl{gap:8px}
+.dd{padding:0;width:42px;justify-content:center;max-width:140px}
+.dd .lb,.dd .chev{display:none}
+.dd.on{width:auto;padding:0 11px}
+.dd.on .lb,#ddCat .lb{display:flex}
+#ddCat{width:auto;padding:0 11px}
+.search.open{width:52vw}
+.pop{width:220px}
+.panel{padding:10px 16px calc(40px + env(safe-area-inset-bottom))}
+.wall{columns:2;column-gap:10px}
+.card{margin-bottom:16px}
+.card.txt .nm{font-size:20px}
+.nm{font-size:15px}
+dialog{width:100%;border-left:0}
+body.side main{margin-right:0}
+.ib .m{display:block}
+.ib .d{display:none}
+.pz img{max-height:46vh}
+}
+@media(prefers-reduced-motion:reduce){.card,.search,.pop,.dd,.dd .chev{transition:none}.pop.stag .opt,.pop.stag .co{animation:none}}
+</style>
+</head>
+<body>
+<div class="app">
+<main>
+  <div class="bar">
+    <div class="brand">Mon book</div>
+    <div class="fl" id="fl">
+    <label class="search" id="srch" title="Chercher" aria-label="Chercher"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="Chercher un nom, une marque, un tag…" autocomplete="off"></label>
+    <button class="dd" id="ddCat" data-dd="cat" aria-label="Catégorie" aria-haspopup="listbox" aria-expanded="false" title="Fais défiler pour changer de catégorie"><span class="lb" id="ddCatL">Catégorie</span><svg class="chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+    <button class="dd" id="ddCol" data-dd="col" aria-label="Couleurs" title="Fais défiler pour passer d'une couleur à l'autre" aria-haspopup="listbox" aria-expanded="false"><span class="ic tri" aria-hidden="true"><i style="background:#e5484d"></i><i style="background:#f5d90a"></i><i style="background:#3e63dd"></i></span><span class="lb" id="ddColL">Couleurs</span><svg class="chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+    <button class="dd" id="ddPr" data-dd="pr" aria-label="Prix" title="Fais défiler pour passer d'une gamme de prix à l'autre" aria-haspopup="listbox" aria-expanded="false"><span class="ic eu1" aria-hidden="true">€</span><span class="lb" id="ddPrL">Prix</span><svg class="chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+    </div>
+    <button class="ib sy" id="syBtn" data-s="off" aria-label="Synchro et sauvegarde" title="Synchro et sauvegarde"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 8.5a4.5 4.5 0 0 1-.5 9.5z"/></svg><i class="st"></i></button>
+    <button class="add" id="addBtn" aria-label="Ajouter une fiche"><span aria-hidden="true">+</span><span class="t" aria-hidden="true">&nbsp;Ajouter</span></button>
+    <div class="pop" id="pop" hidden role="listbox"><div class="pophd" id="popHd"><button class="lnk" id="popClr">Effacer</button></div><div id="popList"></div></div>
+  </div>
+  <div class="pager" id="pg"><div class="track" id="trk"></div></div>
+</main>
+</div>
+<input type="file" id="file" accept="image/*" multiple hidden>
+<div class="cf" id="cf"></div>
+<div class="drop" id="drop">Dépose tes photos pour créer des fiches</div>
+<div class="toast" id="toast"><span id="tmsg"></span><button id="tundo">Annuler</button></div>
+<dialog id="dlg" aria-label="Fiche"><div class="edh"><button type="button" class="ib" id="fBack" aria-label="Fermer" title="Fermer (Échap)"><svg class="m" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg><svg class="d" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button><div class="eda"><button type="button" class="ib dl" id="fDel" aria-label="Supprimer la fiche" title="Supprimer la fiche"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button><button type="submit" form="form" class="ib p" id="fSave" aria-label="Enregistrer" title="Enregistrer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg></button></div></div><form class="ed" id="form" method="dialog">
+  <div class="pz" id="pz"></div>
+  <div class="fm">
+    <h2 class="ft" id="fTitle">Nouvelle fiche</h2>
+    <label>Nom<input id="fName" required></label>
+    <div class="row"><label>Marque ou artiste<input id="fBrand" list="brands"></label><label>Catégorie<select id="fCat"></select></label></div>
+    <label>Tags<input id="fTags" placeholder="cuir, vintage, à trouver"></label>
+    <div><div style="font-size:13px;color:var(--mut);margin-bottom:6px">Prix</div><div class="pr" id="fPr" style="padding:0"></div></div>
+    <div><div style="font-size:13px;color:var(--mut);margin-bottom:6px">Couleurs <span id="fColNote"></span></div><div class="sw" id="fCol"></div></div>
+    <label>Lien<input id="fLink" type="url" placeholder="https://"></label>
+    <label>Note<textarea id="fNote"></textarea></label>
+  </div>
+</form></dialog>
+<dialog id="set" aria-label="Synchro et sauvegarde"><div class="edh"><button type="button" class="ib" id="setBack" aria-label="Fermer" title="Fermer (Échap)"><svg class="m" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg><svg class="d" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+  <div class="sb">
+    <h2 class="ft">Synchro</h2>
+    <p id="syTxt"></p>
+    <div class="acts"><button class="btn p" id="syGo"></button><button class="btn" id="syOff">Déconnecter</button></div>
+    <hr>
+    <h2>Sauvegarde</h2>
+    <p>Importe le fichier exporté depuis ton book Claude, ou garde une copie de tes fiches et de leurs photos.</p>
+    <div class="acts"><button class="btn" id="imBtn">Importer un fichier</button><button class="btn" id="exBtn">Exporter une sauvegarde</button></div>
+    <p id="instHint" hidden><br>Pour l’installer sur ton iPhone : dans Safari, touche Partager puis « Sur l’écran d’accueil ».</p>
+  </div>
+</dialog>
+<input type="file" id="imFile" accept=".json,application/json" hidden>
+<datalist id="brands"></datalist>
+<script>
+{
+const CATS=['Mode','Chaussures','Accessoires','Tech','Gadget','Maison & design','Parfum','Linge de maison'];
+const COLS=[['rouge','#e5484d'],['orange','#f76b15'],['jaune','#f5d90a'],['vert','#30a46c'],['bleu','#3e63dd'],['violet','#8e4ec6'],['rose','#e93d82'],['marron','#7a4a2a'],['beige','#d9c3a0'],['noir','#0a0a0a'],['gris','#8b8d98'],['blanc','#f4f4f5']];
+const PR=['€','€€','€€€','€€€€'];
+const ORDER=[null,...CATS];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// ---- storage: IndexedDB on this device (fiches + photos), no 5 MB cap like localStorage ----
+// a fiche's photo is stored once as a blob under its content hash; the fiche keeps img:'h:<hash>'
+let items=[],tomb=[];
+const DB=new Promise((ok,ko)=>{const q=indexedDB.open('monbook',1);q.onupgradeneeded=()=>{q.result.createObjectStore('kv');q.result.createObjectStore('img')};q.onsuccess=()=>ok(q.result);q.onerror=()=>ko(q.error)});
+const tx=async(st,mode,fn)=>{const db=await DB;return new Promise((ok,ko)=>{const t=db.transaction(st,mode);const r=fn(t.objectStore(st));t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>ko(t.error);t.onabort=()=>ko(t.error)})};
+const kvGet=k=>tx('kv','readonly',s=>s.get(k));
+const kvSet=(k,v)=>tx('kv','readwrite',s=>s.put(v,k));
+const imgGet=h=>tx('img','readonly',s=>s.get(h));
+const imgPut=(h,b)=>tx('img','readwrite',s=>s.put(b,h));
+const URLS=new Map();
+const src=it=>!it.img?'':it.img.startsWith('h:')?(URLS.get(it.img.slice(2))||''):it.img;
+const toBlob=d=>fetch(d).then(r=>r.blob());
+const hashOf=async b=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',await b.arrayBuffer()))].slice(0,12).map(x=>x.toString(16).padStart(2,'0')).join('');
+const storeImg=async b=>{const h=await hashOf(b);await imgPut(h,b);if(!URLS.has(h))URLS.set(h,URL.createObjectURL(b));return 'h:'+h};
+let warned=false;
+const save=()=>{Promise.all([kvSet('items',items),kvSet('tomb',tomb)]).catch(()=>{if(!warned){warned=true;toast('Impossible d’enregistrer sur cet appareil. Libère de la place puis réessaie.')}});schedule();return true};
+
+const F={cat:null,cols:new Set(),pr:new Set(),q:''};
+const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+const match=(it,skip)=>{
+  if(skip!=='cat'&&F.cat&&it.cat!==F.cat)return false;
+  if(skip!=='cols'&&F.cols.size&&!it.colors.some(c=>F.cols.has(c)))return false;
+  if(skip!=='pr'&&F.pr.size&&!F.pr.has(it.price))return false;
+  if(F.q){const h=norm([it.name,it.brand,it.cat,it.note,...it.tags].join(' '));if(!norm(F.q).split(/\s+/).every(w=>h.includes(w)))return false}
+  return true};
+const render=()=>{
+  renderBar();
+  const card=it=>{const pr=it.price?`<b class="pc">${PR[it.price-1]}</b>`:'';
+    const im=src(it);return `<div class="card ${im?'pic':'txt'}" data-id="${esc(it.id)}" role="button" tabindex="0" aria-label="${esc(it.name)}">${im?`<img src="${im}" alt="">`:''}<div class="cb"><div class="top"><div class="nm">${esc(it.name)}</div>${pr?`<div class="rt">${pr}</div>`:''}</div><div class="meta"><span>${esc(it.brand&&it.brand!==it.name?it.brand:it.cat)}</span>${safe(it.link)?`<a class="go" href="${esc(it.link)}" target="_blank" rel="noopener" aria-label="Ouvrir le site de ${esc(it.brand||it.name)}" title="Ouvrir le site"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>`:''}</div></div></div>`};
+  const filt=F.cols.size||F.pr.size;
+  const empty=c=>!items.length?`<div class="empty">Ton book est vide sur cet appareil. Ajoute une fiche, ou connecte Google Drive pour retrouver celles de tes autres appareils.<br><button class="btn" id="addEmpty">Ajouter une fiche</button> <button class="btn" id="syEmpty">Synchro et sauvegarde</button></div>`
+    :F.q?`<div class="empty">Rien ne correspond à « ${esc(F.q)} »${filt?' avec ces filtres':''}.<br><button class="btn" id="${filt?'clr':'clrQ'}">${filt?'Tout effacer':'Effacer la recherche'}</button></div>`
+    :filt?`<div class="empty">Aucune fiche ne correspond à ces filtres.<br><button class="btn" id="clr">Effacer les filtres</button></div>`
+    :`<div class="empty">Aucune fiche dans cette catégorie pour l’instant.<br><button class="btn" id="addEmpty">Ajouter une fiche</button></div>`;
+  const base=items.filter(i=>match(i,'cat'));
+  $('trk').innerHTML=ORDER.map((c,k)=>{const l=c?base.filter(i=>i.cat===c):base;return `<section class="panel" data-k="${k}" aria-label="${esc(c||'Toutes les catégories')}"><div class="wall">${l.length?l.map(card).join(''):empty(c)}</div></section>`}).join('');
+  setTrack(0,false);
+  $('brands').innerHTML=[...new Set(items.map(i=>i.brand).filter(Boolean))].sort().map(b=>`<option value="${esc(b)}">`).join('');
+};
+// dropdowns
+let pk=null;
+const IDS={cat:'ddCat',col:'ddCol',pr:'ddPr'};
+const PRL=['moins de 50 €','50 à 150 €','150 à 500 €','plus de 500 €'];
+const hex=k=>COLS.find(x=>x[0]===k)[1];
+const renderBar=()=>{$('ddCatL').textContent=F.cat||'Catégorie';$('ddCat').classList.toggle('on',!!F.cat);
+  $('ddColL').innerHTML=F.cols.size?COLS.filter(c=>F.cols.has(c[0])).map(c=>`<i style="background:${c[1]}"></i>`).join(''):'Couleurs';$('ddCol').classList.toggle('on',F.cols.size>0);
+  $('ddPrL').textContent=F.pr.size?[...F.pr].sort().map(i=>PR[i-1]).join(', '):'Prix';$('ddPr').classList.toggle('on',F.pr.size>0);
+  if(pk)renderPop()};
+const renderPop=()=>{const L=$('popList');const sel={col:F.cols.size,pr:F.pr.size}[pk]||0;
+  $('popClr').hidden=!sel;$('popHd').hidden=pk==='cat'||!sel;
+  if(pk==='cat'){const inCat=items.filter(i=>match(i,'cat'));
+    L.innerHTML=[[null,'Toutes les catégories',inCat.length],...CATS.map(c=>[c,c,inCat.filter(i=>i.cat===c).length])].map(([v,l,n])=>`<button class="opt${F.cat===v?' on':''}" data-cat="${esc(v??'')}" role="option"><span><i class="rd"></i>${esc(l)}</span><span class="n">${n}</span></button>`).join('');return}
+  if(pk==='col'){const inCol=items.filter(i=>match(i,'cols'));const wi=items.filter(i=>i.img).length;
+    L.innerHTML=`<div class="cg">${COLS.map(([k,h])=>{const n=inCol.filter(i=>i.colors.includes(k)).length;return `<button class="co${F.cols.has(k)?' on':''}${n||F.cols.has(k)?'':' off'}" data-col="${k}" role="option" aria-label="${k}, ${n} fiche${n>1?'s':''}"><i class="dot" style="background:${h}"></i>${k}<span class="n">${n}</span></button>`}).join('')}</div><p class="none">${wi?`Détectées sur ${wi} photo${wi>1?'s':''}.`:'Ajoute des photos pour filtrer par couleur.'}</p>`;return}
+  if(pk==='pr'){const inPr=items.filter(i=>match(i,'pr'));
+    L.innerHTML=PR.map((p,i)=>`<button class="opt${F.pr.has(i+1)?' on':''}" data-pr="${i+1}" role="option"><span><i class="ck"></i><b class="eu">${p}</b><span class="sub">${PRL[i]}</span></span><span class="n">${inPr.filter(x=>x.price===i+1).length}</span></button>`).join('');return}
+};
+const placePop=()=>{if(!pk)return;const p=$('pop'),bt=$(IDS[pk]);p.classList.toggle('wide',pk==='col');const pw=pk==='col'?272:innerWidth>760?230:220;const br=p.parentElement.getBoundingClientRect();p.style.left=Math.max(12,Math.min(bt.getBoundingClientRect().left-br.left,br.width-pw-12))+'px'};
+let popT;
+const closePop=(anim=true)=>{const p=$('pop');pk=null;Object.values(IDS).forEach(id=>$(id).setAttribute('aria-expanded','false'));p.classList.remove('in','stag');clearTimeout(popT);
+  if(anim&&!p.hidden&&!RM.matches)popT=setTimeout(()=>{if(!pk)p.hidden=true},300);else p.hidden=true};
+const openPop=k=>{if(pk===k){closePop();return}closePop(false);pk=k;
+  $(IDS[k]).setAttribute('aria-expanded','true');const p=$('pop');placePop();p.hidden=false;p.scrollTop=0;renderPop();
+  p.querySelectorAll('.opt,.co').forEach((el,i)=>el.style.setProperty('--i',i));void p.offsetWidth;p.classList.add('in','stag');clearTimeout(popT);popT=setTimeout(()=>p.classList.remove('stag'),700)};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&pk)closePop()});
+// categories live side by side on one track; the track follows the finger / trackpad 1:1
+// and settles with the same easing as the search bar (no native snap, so no wait for momentum to end)
+const RM=matchMedia('(prefers-reduced-motion: reduce)');const EASE='cubic-bezier(.22,1,.36,1)';
+let idx=0,cft,last=0;
+const pw_=()=>$('pg').clientWidth;
+const setTrack=(dx,anim)=>{const t=$('trk');t.style.transition=anim&&!RM.matches?`transform 420ms ${EASE}`:'none';t.style.transform=`translate3d(${-idx*pw_()+dx}px,0,0)`};
+const showCf=j=>{const cf=$('cf');cf.innerHTML=`<b>${esc(ORDER[j]||'Toutes les catégories')}</b><span>${ORDER.map((_,i)=>`<i class="${i===j?'on':''}"></i>`).join('')}</span>`;cf.classList.add('show');clearTimeout(cft);cft=setTimeout(()=>cf.classList.remove('show'),900)};
+const goTo=(j,anim=true)=>{if(j<0||j>=ORDER.length){setTrack(0,true);return}const moved=j!==idx;idx=j;F.cat=ORDER[j];closePop();renderBar();setTrack(0,anim);if(moved)showCf(j)};
+const stepCat=d=>goTo(idx+d);
+const resist=(dx)=>{const d=dx<0?1:-1;return (idx+d<0||idx+d>=ORDER.length)?dx*.25:dx};
+// touch
+let drag=null;
+$('pg').addEventListener('touchstart',e=>{if(e.touches.length>1)return;drag={x:e.touches[0].clientX,y:e.touches[0].clientY,dx:0,lock:null,t:performance.now()}},{passive:true});
+$('pg').addEventListener('touchmove',e=>{if(!drag)return;const dx=e.touches[0].clientX-drag.x,dy=e.touches[0].clientY-drag.y;
+  if(!drag.lock&&(Math.abs(dx)>6||Math.abs(dy)>6))drag.lock=Math.abs(dx)>Math.abs(dy)?'h':'v';
+  if(drag.lock!=='h')return;if(e.cancelable)e.preventDefault();drag.dx=dx;setTrack(resist(dx),false)},{passive:false});
+const endDrag=()=>{if(!drag)return;const {dx,lock,t}=drag;drag=null;if(lock!=='h')return;const v=Math.abs(dx)/Math.max(1,performance.now()-t);
+  if(Math.abs(dx)>pw_()*.22||(v>.35&&Math.abs(dx)>24))stepCat(dx<0?1:-1);else setTrack(0,true)};
+$('pg').addEventListener('touchend',endDrag,{passive:true});$('pg').addEventListener('touchcancel',endDrag,{passive:true});
+// trackpad: follow the fingers, commit past 22% of the width, then ignore the rest of that gesture's momentum
+let acc=0,wT,gestureDone=false,lastW=0;
+$('pg').addEventListener('wheel',e=>{if(Math.abs(e.deltaX)<=Math.abs(e.deltaY))return;e.preventDefault();const n=performance.now();
+  if(n-lastW>180)gestureDone=false;lastW=n;if(gestureDone)return;
+  acc-=e.deltaX;setTrack(resist(acc),false);clearTimeout(wT);
+  if(Math.abs(acc)>pw_()*.22){const d=acc<0?1:-1;acc=0;gestureDone=true;stepCat(d);return}
+  wT=setTimeout(()=>{acc=0;setTrack(0,true)},120)},{passive:false});
+$('ddCat').addEventListener('wheel',e=>{e.preventDefault();const n=Date.now();if(n-last<260)return;const v=Math.abs(e.deltaY)>Math.abs(e.deltaX)?e.deltaY:e.deltaX;if(Math.abs(v)<4)return;last=n;stepCat(Math.sign(v))},{passive:false});
+addEventListener('resize',()=>setTrack(0,false));
+// wheel over Couleurs / Prix: open the palette and step through the choices one at a time, filtering live
+const cycle=(k,d)=>{const set=k==='col'?F.cols:F.pr;const pool=items.filter(i=>match(i,k==='col'?'cols':'pr'));
+  const opts=[null,...(k==='col'?COLS.map(c=>c[0]).filter(c=>pool.some(i=>i.colors.includes(c))):[1,2,3,4].filter(v=>pool.some(i=>i.price===v)))];
+  const curV=set.size?[...set][0]:null;let j=Math.max(0,opts.indexOf(curV))+d;if(j<0||j>=opts.length)return;
+  set.clear();if(opts[j]!==null)set.add(opts[j]);if(pk!==k)openPop(k);render()};
+const wheelCycle=k=>{let lw=0;return e=>{e.preventDefault();const n=Date.now();if(n-lw<200)return;const v=Math.abs(e.deltaY)>Math.abs(e.deltaX)?e.deltaY:e.deltaX;if(Math.abs(v)<4)return;lw=n;cycle(k,Math.sign(v))}};
+$('ddCol').addEventListener('wheel',wheelCycle('col'),{passive:false});
+$('ddPr').addEventListener('wheel',wheelCycle('pr'),{passive:false});
+const popWheel={col:wheelCycle('col'),pr:wheelCycle('pr')};
+$('pop').addEventListener('wheel',e=>{if((pk==='col'||pk==='pr')&&$('pop').scrollHeight<=$('pop').clientHeight+1)popWheel[pk](e)},{passive:false});
+// search: a magnifier that opens and pushes the filters right
+const srch=$('srch');
+// a second click on an open, empty search closes it again
+let shut=false;
+srch.addEventListener('pointerdown',e=>{if(srch.classList.contains('open')&&!$('q').value){e.preventDefault();shut=true;srch.classList.remove('open');$('q').blur()}});
+srch.addEventListener('click',e=>{if(shut){e.preventDefault();shut=false}});
+$('q').addEventListener('focus',()=>{srch.classList.add('open');closePop()});
+let pDown=false;addEventListener('pointerdown',()=>pDown=true,true);addEventListener('pointerup',()=>setTimeout(()=>pDown=false,0),true);
+const collapse=()=>{if(!$('q').value&&document.activeElement!==$('q'))srch.classList.remove('open')};
+// wait for the click to land before the bar moves, so the button under the pointer still gets it
+$('q').addEventListener('blur',()=>{if(pDown){addEventListener('click',()=>setTimeout(collapse,0),{once:true,capture:true});setTimeout(collapse,800)}else collapse()});
+$('q').addEventListener('keydown',e=>{if(e.key==='Escape'){$('q').value='';F.q='';render();$('q').blur()}});
+let srchMoving=false;srch.addEventListener('transitionstart',e=>{if(e.propertyName==='width')srchMoving=true});
+srch.addEventListener('transitionend',e=>{if(e.propertyName==='width'){srchMoving=false;placePop()}});
+$('fl').addEventListener('scroll',()=>{if(pk&&!srchMoving)closePop()},{passive:true});
+const ph=()=>{$('q').placeholder=innerWidth>760?'Chercher un nom, une marque, un tag…':'Chercher'};ph();
+addEventListener('resize',()=>{ph();if(pk)closePop()});
+// colour detection: sample pixels, bucket each into one of 12 names
+const nameOf=(r,g,b)=>{r/=255;g/=255;b/=255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2,d=mx-mn;const s=d?d/(1-Math.abs(2*l-1)):0;let h=0;if(d){h=mx===r?((g-b)/d)%6:mx===g?(b-r)/d+2:(r-g)/d+4;h=(h*60+360)%360}
+  if(l<.14)return 'noir';if(l>.9)return 'blanc';if(s<.16)return l<.3?'noir':l>.8?'blanc':'gris';
+  if(h>=12&&h<50){if(l<.42||(s<.75&&l<.64))return 'marron';if(s<.6&&l>=.64)return 'beige'}
+  if(h<15||h>=345)return l>.72?'rose':'rouge';if(h<40)return 'orange';if(h<68)return 'jaune';if(h<170)return 'vert';if(h<255)return 'bleu';if(h<290)return 'violet';return 'rose'};
+// 64x64 pixels -> up to 3 names. The frame's dominant colours are treated as backdrop and only kept
+// if they are also strong in the centre; pixels count more near the centre; colours (not grey/black/white) need less share
+const NEUTRAL=new Set(['noir','gris','blanc']);
+const rank=(px,S=64)=>{const border={},fg={};let bt=0,ft=0;const name=[];
+  for(let y=0;y<S;y++)for(let x=0;x<S;x++){const i=(y*S+x)*4;if(px[i+3]<128)continue;const k=nameOf(px[i],px[i+1],px[i+2]);
+    const e=Math.min(x,y,S-1-x,S-1-y);if(e<5){border[k]=(border[k]||0)+1;bt++}
+    const dx=(x-S/2)/(S/2),dy=(y-S/2)/(S/2),w=Math.max(.15,1-(dx*dx+dy*dy)*.7);fg[k]=(fg[k]||0)+w;ft+=w}
+  if(!ft)return [];
+  const bg=new Set(Object.entries(border).filter(e=>e[1]/bt>=.1).map(e=>e[0]));
+  const inner={};let it=0;for(const[k,v]of Object.entries(fg))if(!bg.has(k)){inner[k]=v;it+=v}
+  const out=Object.entries(inner).sort((a,b)=>b[1]-a[1]).filter(([k,v])=>v/it>=(NEUTRAL.has(k)?.18:.07)).map(e=>e[0]);
+  // backdrop colour that is also the object's (white mug on white): keep it when it fills the centre
+  for(const k of bg)if(fg[k]/ft>=.55&&!out.includes(k))out.push(k);
+  const r=out.slice(0,3);return r.length?r:[Object.entries(fg).sort((a,b)=>b[1]-a[1])[0][0]]};
+const loadImg=f=>new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>ok(im);im.onerror=ko;im.src=r.result};r.onerror=ko;r.readAsDataURL(f)});
+const analyse=async f=>{const im=await loadImg(f);const sc=Math.min(1,500/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);const x=c.getContext('2d');x.drawImage(im,0,0,c.width,c.height);
+  const s=document.createElement('canvas');s.width=s.height=64;const y=s.getContext('2d');y.drawImage(im,0,0,64,64);
+  return {img:c.toDataURL('image/jpeg',.8),colors:rank(y.getImageData(0,0,64,64).data)}};
+// editor
+let cur=null,draft=null;
+$('fCat').innerHTML=CATS.map(c=>`<option>${esc(c)}</option>`).join('');
+const drawEd=()=>{
+  $('pz').innerHTML=draft.img?`<img src="${src(draft)}" alt=""><span class="chg">Changer la photo</span>`:'<p><b style="color:var(--ink);font-weight:500">Ajouter une photo</b><br>Les couleurs seront détectées automatiquement</p>';
+  $('fPr').innerHTML=['Non précisé',...PR].map((p,i)=>`<button type="button" class="pill${draft.price===i?' on':''}" data-fp="${i}">${p}</button>`).join('');
+  $('fCol').innerHTML=COLS.map(([k,h])=>`<button type="button" class="dot${draft.colors.includes(k)?' on':''}" style="background:${h}" data-fc="${k}" aria-label="${k}" title="${k}"></button>`).join('');
+  $('fColNote').textContent=draft.img?'· détectées sur la photo, choisis une couleur pour corriger':'';
+  $('fDel').hidden=!cur;$('fTitle').textContent=cur?'Modifier la fiche':'Nouvelle fiche';const sl=cur?'Enregistrer':'Ajouter la fiche';$('fSave').setAttribute('aria-label',sl);$('fSave').title=sl+' (Entrée)'};
+const safe=u=>/^https?:\/\//i.test(u||'');
+const open=(it)=>{cur=it||null;draft=it?{...it,colors:[...it.colors],tags:[...it.tags]}:{id:'n'+Date.now(),cat:F.cat||CATS[0],name:'',brand:'',price:0,tags:[],link:'',note:'',colors:[],img:''};
+  $('fName').value=draft.name;$('fBrand').value=draft.brand;$('fCat').value=draft.cat;$('fTags').value=draft.tags.join(', ');$('fLink').value=draft.link;$('fNote').value=draft.note;drawEd();snap=edState();asked=false;const d=$('dlg');d.classList.remove('out');clearTimeout(edT);d.scrollTop=0;if(!d.open){d.show();document.body.classList.add('side');requestAnimationFrame(()=>setTrack(0,false))}};
+const photo=async f=>{if(!f||!f.type.startsWith('image/'))return;try{const r=await analyse(f);draft.img=await storeImg(await toBlob(r.img));draft.colors=r.colors;if(!$('fName').value)$('fName').value=f.name.replace(/\.[^.]+$/,'').replace(/[-_]+/g,' ');drawEd()}catch(e){toast('Impossible de lire cette photo. Essaie un JPG ou un PNG.')}};
+let fileMode='bulk';
+$('pz').onclick=()=>{fileMode='edit';$('file').click()};
+$('pz').ondragover=e=>{e.preventDefault()};
+$('pz').ondrop=e=>{e.preventDefault();e.stopPropagation();photo(e.dataTransfer.files[0])};
+$('fPr').onclick=e=>{const b=e.target.closest('[data-fp]');if(b){draft.price=+b.dataset.fp;drawEd()}};
+$('fCol').onclick=e=>{const b=e.target.closest('[data-fc]');if(!b)return;const k=b.dataset.fc;draft.colors=draft.colors.includes(k)?draft.colors.filter(c=>c!==k):[...draft.colors,k];drawEd()};
+$('form').onsubmit=e=>{e.preventDefault();Object.assign(draft,{name:$('fName').value.trim(),brand:$('fBrand').value.trim(),cat:$('fCat').value,tags:$('fTags').value.split(',').map(t=>t.trim().toLowerCase()).filter(Boolean),link:$('fLink').value.trim(),note:$('fNote').value.trim()});
+  if(!draft.name)return;draft.u=Date.now();const prev=JSON.stringify(items);const k=items.findIndex(i=>i.id===draft.id);if(k>=0)items[k]=draft;else items.unshift(draft);
+  if(!save()){items=JSON.parse(prev);return}closeEd(true);render();toast(cur?'Fiche enregistrée':'Fiche ajoutée')};
+let edT;
+let snap='',asked=false;
+const edState=()=>JSON.stringify([$('fName').value,$('fBrand').value,$('fCat').value,$('fTags').value,$('fLink').value,$('fNote').value,draft&&draft.price,draft&&draft.colors,draft&&draft.img]);
+const closeEd=(force)=>{const d=$('dlg');if(!d.open)return;
+  if(!force&&!asked&&edState()!==snap){asked=true;toast('Modifications non enregistrées. Ferme à nouveau pour les abandonner.',()=>$('form').requestSubmit(),'Enregistrer');return}
+  asked=false;$('toast').style.display=$('tmsg').textContent.startsWith('Modifications')?'none':$('toast').style.display;const fin=()=>{d.close();d.classList.remove('out');document.body.classList.remove('side');setTrack(0,false)};if(RM.matches){fin();return}d.classList.add('out');clearTimeout(edT);edT=setTimeout(fin,300)};
+$('fBack').onclick=()=>closeEd();
+addEventListener('keydown',e=>{if(e.key==='Escape'&&$('dlg').open&&!pk)closeEd();else if(e.key==='Escape'&&$('set').open)closeSet()});
+$('fDel').onclick=()=>{const i=items.findIndex(x=>x.id===cur.id);if(i<0){closeEd(true);return}const gone=items[i];items.splice(i,1);tomb=tomb.filter(t=>t.id!==gone.id);tomb.push({id:gone.id,u:Date.now()});save();closeEd(true);render();toast(`« ${gone.name} » supprimée`,()=>{gone.u=Date.now();tomb=tomb.filter(t=>t.id!==gone.id);items.splice(Math.min(i,items.length),0,gone);save();render()})};
+// bulk add
+const bulk=async files=>{const imgs=[...files].filter(f=>f.type.startsWith('image/'));if(!imgs.length)return;if(imgs.length===1){open();photo(imgs[0]);return}
+  let n=0;for(const f of imgs){try{const r=await analyse(f);r.img=await storeImg(await toBlob(r.img));items.unshift({id:'n'+Date.now()+n,cat:F.cat||CATS[0],name:f.name.replace(/\.[^.]+$/,'').replace(/[-_]+/g,' '),brand:'',price:0,tags:[],link:'',note:'',...r,u:Date.now()});n++}catch(e){}}
+  if(save())toast(n?`${n} fiche${n>1?'s':''} ajoutée${n>1?'s':''}`:'Impossible de lire ces photos. Essaie des JPG ou des PNG.');render()};
+$('file').onchange=e=>{const fs=e.target.files;if(fileMode==='edit')photo(fs[0]);else bulk(fs);e.target.value=''};
+$('addBtn').onclick=()=>open();
+let dc=0;
+addEventListener('dragenter',e=>{if(!$('dlg').open&&e.dataTransfer.types.includes('Files')){dc++;$('drop').style.display='grid'}});
+addEventListener('dragleave',()=>{if(--dc<=0){dc=0;$('drop').style.display='none'}});
+addEventListener('dragover',e=>e.preventDefault());
+addEventListener('drop',e=>{e.preventDefault();dc=0;$('drop').style.display='none';if(!$('dlg').open){fileMode='bulk';bulk(e.dataTransfer.files)}});
+// filters
+document.addEventListener('click',e=>{if(e.target.closest('a'))return;const cd=e.target.closest('.card[data-id]');if(cd){open(items.find(i=>i.id===cd.dataset.id));return}const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(UI[b.id]){UI[b.id]();return}
+  if(d.dd){openPop(d.dd);return}
+  if('cat' in d&&!b.closest('dialog')){goTo(ORDER.indexOf(d.cat||null));return}
+  else if(d.col){F.cols.has(d.col)?F.cols.delete(d.col):F.cols.add(d.col)}
+  else if(d.pr){const p=+d.pr;F.pr.has(p)?F.pr.delete(p):F.pr.add(p)}
+  else if(d.id){open(items.find(i=>i.id===d.id));return}
+  else if(b.id==='popClr'){({col:F.cols,pr:F.pr})[pk]?.clear()}
+  else if(b.id==='addEmpty'){open();return}
+  else if(b.id==='clrQ'){F.q='';$('q').value=''}
+  else if(b.id==='clr'){F.cat=null;F.cols.clear();F.pr.clear();F.q='';$('q').value=''}
+  else return;render()});
+document.addEventListener('keydown',e=>{const cd=e.target.closest&&e.target.closest('.card[data-id]');if(cd&&(e.key==='Enter'||e.key===' ')){e.preventDefault();open(items.find(i=>i.id===cd.dataset.id))}});
+$('q').oninput=e=>{F.q=e.target.value.trim();render()};
+document.addEventListener('pointerdown',e=>{const t=e.target;if(pk&&!$('pop').contains(t)&&!t.closest('[data-dd]'))closePop()});
+let tt;const toast=(m,undo,lbl='Annuler')=>{$('tmsg').textContent=m;$('tundo').textContent=lbl;$('tundo').style.display=undo?'':'none';$('tundo').onclick=()=>{undo();$('toast').style.display='none'};$('toast').style.display='flex';clearTimeout(tt);tt=setTimeout(()=>$('toast').style.display='none',4000)};
+// ---- Google Drive sync ----
+// The book lives in the app's hidden Drive folder (appDataFolder): book.json for the fiches, one file per photo.
+// Sign-in uses Google's redirect flow, which also works from an iPhone home-screen app.
+const CLIENT_ID='';// Google Cloud OAuth client ID (type "Web application")
+const SCOPE='https://www.googleapis.com/auth/drive.appdata';
+const G='https://www.googleapis.com';
+const A={get:()=>{try{return JSON.parse(localStorage.getItem('mb-auth'))||{}}catch(e){return {}}},set:v=>{try{localStorage.setItem('mb-auth',JSON.stringify(v))}catch(e){}}};
+const token=()=>{const a=A.get();return a.t&&a.exp>Date.now()?a.t:null};
+const connect=silent=>{const st=Math.random().toString(36).slice(2);sessionStorage.setItem('mb-st',st);
+  const p=new URLSearchParams({client_id:CLIENT_ID,redirect_uri:location.origin+location.pathname,response_type:'token',scope:SCOPE,state:st,include_granted_scopes:'true'});
+  if(silent){p.set('prompt','none');sessionStorage.setItem('mb-silent',String(Date.now()))}
+  location.href='https://accounts.google.com/o/oauth2/v2/auth?'+p};
+// back from Google: the token arrives in the URL fragment, which is cleared right away
+const authReturn=()=>{const h=new URLSearchParams(location.hash.slice(1));if(!h.has('access_token')&&!h.has('error'))return;
+  history.replaceState(null,'',location.pathname+location.search);
+  if(h.get('state')!==sessionStorage.getItem('mb-st'))return;
+  const a=A.get();
+  if(h.get('access_token')){A.set({...a,on:true,t:h.get('access_token'),exp:Date.now()+((+h.get('expires_in')||3600)-60)*1000});sessionStorage.removeItem('mb-silent')}
+  else{A.set({...a,t:null});sessionStorage.setItem('mb-silent','fail');if(!/interaction_required|login_required|consent_required/.test(h.get('error')))setTimeout(()=>toast('Connexion à Google Drive annulée.'),300)}};
+const api=async(path,o={})=>{const t=token();if(!t)throw {auth:1};
+  const r=await fetch(G+path,{...o,headers:{...(o.headers||{}),Authorization:'Bearer '+t}});
+  if(r.status===401){A.set({...A.get(),t:null});throw {auth:1}}
+  if(!r.ok)throw new Error('Drive '+r.status);return r};
+const listAll=async()=>{let out=[],pt='';do{const r=await (await api('/drive/v3/files?spaces=appDataFolder&pageSize=1000&fields=nextPageToken,files(id,name)'+(pt?'&pageToken='+encodeURIComponent(pt):''))).json();out=out.concat(r.files||[]);pt=r.nextPageToken}while(pt);return out};
+const upload=async(name,blob,id)=>{
+  if(id)return api('/upload/drive/v3/files/'+id+'?uploadType=media',{method:'PATCH',headers:{'Content-Type':blob.type||'application/octet-stream'},body:blob});
+  const bd='mb'+Math.random().toString(36).slice(2);
+  const body=new Blob([`--${bd}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({name,parents:['appDataFolder']})}\r\n--${bd}\r\nContent-Type: ${blob.type||'application/octet-stream'}\r\n\r\n`,blob,`\r\n--${bd}--`]);
+  return api('/upload/drive/v3/files?uploadType=multipart&fields=id',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+bd},body})};
+// newest edit wins per fiche; a deletion wins over edits made before it
+const mergeDocs=(L,R)=>{const tm=new Map();for(const x of [...L.tomb,...R.tomb])if(x&&x.id&&(!tm.has(x.id)||x.u>tm.get(x.id).u))tm.set(x.id,x);
+  const im=new Map();for(const it of [...L.items,...R.items]){if(!it||!it.id)continue;const o=im.get(it.id);if(!o||(it.u||0)>(o.u||0))im.set(it.id,it)}
+  const lid=new Set(L.items.map(i=>i.id));
+  const order=[...R.items.filter(i=>i&&!lid.has(i.id)).map(i=>i.id),...L.items.map(i=>i.id)];
+  return {items:[...new Set(order)].map(id=>im.get(id)).filter(it=>{const t=tm.get(it.id);return !t||(it.u||0)>t.u}),tomb:[...tm.values()]}};
+const pool=async(list,n,fn)=>{let k=0;await Promise.all(Array.from({length:Math.min(n,list.length)},async()=>{while(k<list.length)await fn(list[k++])}))};
+let syncing=false,again=false,stat='off',lastSync=+localStorage.getItem('mb-last')||0,sT;
+const schedule=()=>{clearTimeout(sT);sT=setTimeout(sync,1500)};
+const setStat=s=>{stat=s;drawSync()};
+const sync=async()=>{
+  if(!CLIENT_ID||!A.get().on)return setStat('off');
+  if(!navigator.onLine)return setStat('offline');
+  if(!token())return setStat('auth');
+  if(syncing){again=true;return}syncing=true;setStat('busy');
+  try{
+    const files=await listAll();const by=new Map(files.map(f=>[f.name,f.id]));
+    let R={items:[],tomb:[]};const bid=by.get('book.json');
+    if(bid){const d=await (await api('/drive/v3/files/'+bid+'?alt=media')).json();R={items:Array.isArray(d.items)?d.items:[],tomb:Array.isArray(d.tomb)?d.tomb:[]}}
+    // merge against the fiches as they are now (no await between merge and assignment, so no edit is lost)
+    const M=mergeDocs({items,tomb},R);
+    const localChanged=JSON.stringify(M)!==JSON.stringify({items,tomb});
+    if(localChanged){items=M.items;tomb=M.tomb;await Promise.all([kvSet('items',items),kvSet('tomb',tomb)]);render()}
+    const refs=[...new Set(M.items.filter(i=>i.img&&i.img.startsWith('h:')).map(i=>i.img.slice(2)))];
+    // photos this device has but Drive doesn't
+    await pool(refs.filter(h=>!by.has('img-'+h)),3,async h=>{const b=await imgGet(h);if(b)await upload('img-'+h,b)});
+    // photos Drive has but this device doesn't
+    let got=0;await pool(refs.filter(h=>!URLS.has(h)&&by.has('img-'+h)),4,async h=>{const b=await (await api('/drive/v3/files/'+by.get('img-'+h)+'?alt=media')).blob();await imgPut(h,b);URLS.set(h,URL.createObjectURL(b));got++});
+    if(got)render();
+    if(JSON.stringify(M)!==JSON.stringify(R)){const r=await upload('book.json',new Blob([JSON.stringify({app:'monbook',v:1,...M})],{type:'application/json'}),bid);if(!bid)await r.json()}
+    lastSync=Date.now();try{localStorage.setItem('mb-last',String(lastSync))}catch(e){}
+    setStat('ok');
+  }catch(e){setStat(e&&e.auth?'auth':navigator.onLine?'err':'offline')}
+  finally{syncing=false;if(again){again=false;schedule()}}};
+addEventListener('online',()=>sync());
+addEventListener('offline',()=>setStat('offline'));
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-lastSync>20000)sync()});
+const hm=t=>new Date(t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+const drawSync=()=>{const on=!!A.get().on;$('syBtn').dataset.s=on?stat:'off';
+  const T={off:CLIENT_ID?'Connecte Google Drive pour retrouver ton book sur ton Mac et ton iPhone. Tes fiches sont rangées dans un dossier caché de ton Drive, réservé à l’app.':'La synchro sera disponible une fois la connexion Google configurée.',
+    busy:'Synchronisation en cours…',
+    ok:'À jour'+(lastSync?` · dernière synchro à ${hm(lastSync)}`:'')+'.',
+    offline:'Hors ligne. Tes modifications restent sur cet appareil et partiront au retour du réseau.',
+    auth:'La connexion à Google a expiré. Reconnecte-toi pour reprendre la synchro.',
+    err:'La synchro n’a pas abouti. Réessaie dans un moment.'};
+  const s=on?stat:'off';$('syTxt').textContent=T[s]||T.off;
+  const L={off:'Connecter Google Drive',auth:'Se reconnecter',err:'Réessayer',ok:'Synchroniser maintenant',offline:'Synchroniser maintenant',busy:'Synchroniser maintenant'};
+  $('syGo').textContent=L[s];$('syGo').hidden=!CLIENT_ID;$('syGo').disabled=s==='busy'||s==='offline';$('syOff').hidden=!on};
+// ---- settings panel ----
+let setT;
+const openSet=()=>{if($('dlg').open){closeEd();if($('dlg').open)return}const d=$('set');drawSync();$('instHint').hidden=!(/iP(hone|ad|od)/.test(navigator.userAgent)&&!navigator.standalone);d.classList.remove('out');clearTimeout(setT);if(!d.open){d.show();document.body.classList.add('side');requestAnimationFrame(()=>setTrack(0,false))}};
+const closeSet=()=>{const d=$('set');if(!d.open)return;const fin=()=>{d.close();d.classList.remove('out');document.body.classList.remove('side');setTrack(0,false)};if(RM.matches){fin();return}d.classList.add('out');clearTimeout(setT);setT=setTimeout(fin,300)};
+// ---- import / export (a JSON file with the photos inside) ----
+const blobToData=b=>new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=ko;r.readAsDataURL(b)});
+const importFile=async f=>{let d;try{d=JSON.parse(await f.text())}catch(e){toast('Ce fichier n’est pas une sauvegarde Mon book.');return}
+  const arr=Array.isArray(d)?d:d&&d.items;if(!Array.isArray(arr)){toast('Ce fichier n’est pas une sauvegarde Mon book.');return}
+  toast('Import en cours…');const now=Date.now();const inc=[];
+  for(const it of arr){if(!it||!it.id||!it.name)continue;
+    const x={id:String(it.id),cat:CATS.includes(it.cat)?it.cat:CATS[0],name:String(it.name),brand:String(it.brand||''),price:[0,1,2,3,4].includes(+it.price)?+it.price:0,tags:Array.isArray(it.tags)?it.tags.map(String):[],link:String(it.link||''),note:String(it.note||''),colors:Array.isArray(it.colors)?it.colors.filter(c=>COLS.some(k=>k[0]===c)):[],img:'',u:+it.u||now};
+    if(typeof it.img==='string'&&it.img.startsWith('data:image/')){try{x.img=await storeImg(await toBlob(it.img))}catch(e){}}
+    inc.push(x)}
+  const before=items.length;const M=mergeDocs({items,tomb},{items:inc,tomb:[]});items=M.items;tomb=M.tomb;save();render();
+  const n=items.length-before;toast(n>0?`${n} fiche${n>1?'s':''} importée${n>1?'s':''}`:'Ces fiches sont déjà dans ton book.')};
+const exportFile=async()=>{const out=[];for(const it of items){const x={...it};if(it.img&&it.img.startsWith('h:')){const b=await imgGet(it.img.slice(2));x.img=b?await blobToData(b):''}out.push(x)}
+  const blob=new Blob([JSON.stringify({app:'monbook',v:1,items:out})],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`mon-book-${new Date().toISOString().slice(0,10)}.json`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)};
+$('imFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)importFile(f)};
+const UI={
+  syBtn:openSet,syEmpty:openSet,setBack:closeSet,
+  syGo:()=>{if(stat==='auth'||!A.get().on||!token())connect(false);else sync()},
+  syOff:()=>{const t=A.get().t;if(t)fetch('https://oauth2.googleapis.com/revoke?token='+encodeURIComponent(t),{method:'POST'}).catch(()=>{});A.set({});setStat('off');toast('Google Drive déconnecté. Tes fiches restent sur cet appareil.')},
+  imBtn:()=>$('imFile').click(),
+  exBtn:()=>exportFile().catch(()=>toast('L’export n’a pas abouti.'))};
+// ---- start ----
+(async()=>{
+  authReturn();
+  try{items=(await kvGet('items'))||[];tomb=(await kvGet('tomb'))||[]}catch(e){toast('Ce navigateur ne permet pas d’enregistrer tes fiches.')}
+  await Promise.all([...new Set(items.filter(i=>i.img&&i.img.startsWith('h:')).map(i=>i.img.slice(2)))].map(async h=>{try{const b=await imgGet(h);if(b)URLS.set(h,URL.createObjectURL(b))}catch(e){}}));
+  render();drawSync();
+  if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+  // signed in before but the 1-hour token ran out: get a fresh one silently (quick round trip to Google)
+  const a=A.get(),tried=sessionStorage.getItem('mb-silent');
+  if(CLIENT_ID&&a.on&&!token()&&navigator.onLine&&tried!=='fail'&&!(tried&&Date.now()-tried<60000)){connect(true);return}
+  sync();
+})();
+
+}
+</script>
+</body>
+</html>
