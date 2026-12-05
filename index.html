@@ -152,6 +152,14 @@ body.side main{margin-right:440px}
 .fm input,.fm select,.fm textarea{background:var(--bg);border:1px solid var(--ln);border-radius:6px;padding:9px 10px;font-size:16px;color:var(--ink);width:100%}
 .fm textarea{resize:vertical;min-height:60px}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cl{display:grid;margin-top:8px}
+.cl .cr{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--ln);min-height:52px;flex-wrap:wrap}
+.cl .cn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cl .cc{color:var(--mut);font-size:13px;font-variant-numeric:tabular-nums}
+.cl .btn{padding:7px 10px;font-size:13px}
+.cl input{flex:1;min-width:0;background:var(--bg);border:1px solid var(--ln);border-radius:6px;padding:8px 10px;font-size:16px;color:var(--ink)}
+.cl .hint{flex-basis:100%;font-size:13px;color:var(--mut);margin:0}
+.cl .add{margin-top:12px;justify-self:start}
 .fm .sw{padding:0;grid-template-columns:repeat(12,1fr);gap:6px}
 .btn{border:1px solid var(--ln);background:none;border-radius:6px;padding:9px 14px;min-height:42px}
 .btn.p{background:var(--acc);color:#0A0A0A;border-color:var(--acc);font-weight:600}
@@ -258,6 +266,10 @@ body.side main{margin-right:0}
     <h2>Sauvegarde</h2>
     <p>Importe le fichier exporté depuis ton book Claude, ou garde une copie de tes fiches et de leurs photos.</p>
     <div class="acts"><button class="btn" id="imBtn">Importer un fichier</button><button class="btn" id="exBtn">Exporter une sauvegarde</button></div>
+    <hr>
+    <h2>Catégories</h2>
+    <p>Pour regrouper deux catégories, renomme l’une avec le nom de l’autre. Seule une catégorie vide peut être supprimée.</p>
+    <div id="catL" class="cl"></div>
     <p id="instHint" hidden><br>Pour l’installer sur ton iPhone : dans Safari, touche Partager puis « Sur l’écran d’accueil ».</p>
   </div>
 </dialog>
@@ -270,7 +282,9 @@ const COLS=[['rouge','#e5484d'],['orange','#f76b15'],['jaune','#f5d90a'],['vert'
 const PR=['€','€€','€€€','€€€€'];
 const ORDER=[null,...CATS];
 const BASE_CATS=[...CATS];let ucats=[];
-const mergeCats=(a,b)=>{const m=new Map();for(const c of [...a,...b])if(c&&c.n&&(!m.has(c.n)||c.u<m.get(c.n).u))m.set(c.n,{n:String(c.n),u:+c.u||0});return [...m.values()].sort((x,y)=>x.u-y.u)};
+const mergeCats=(a,b)=>{const m=new Map();for(const c of [...a,...b]){if(!c||!c.n)continue;const u=+c.u||0;if(m.has(c.n)&&u<=m.get(c.n).u)continue;
+  const x={n:String(c.n),u,o:c.o!=null?+c.o:u};if(c.del)x.del=1;m.set(c.n,x)}return [...m.values()].sort((x,y)=>x.o-y.o||x.u-y.u)};
+const catMeta=()=>{const m=new Map(BASE_CATS.map((n,i)=>[n,{n,u:0,o:i}]));for(const c of ucats){const b=m.get(c.n);if(!b||c.u>=b.u)m.set(c.n,c)}return m};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // ---- storage: IndexedDB on this device (fiches + photos), no 5 MB cap like localStorage ----
@@ -298,11 +312,11 @@ const match=(it,skip)=>{
   if(skip!=='pr'&&F.pr.size&&!F.pr.has(it.price))return false;
   if(F.q){const h=norm([it.name,it.brand,it.cat,it.note,...it.tags].join(' '));if(!norm(F.q).split(/\s+/).every(w=>h.includes(w)))return false}
   return true};
-const syncCats=()=>{const u=[...new Set([...BASE_CATS,...ucats.map(c=>c.n),...items.map(i=>i.cat)].filter(Boolean))];
+const syncCats=()=>{const u=[...new Set([...[...catMeta().values()].filter(c=>!c.del).sort((a,b)=>a.o-b.o).map(c=>c.n),...items.map(i=>i.cat)].filter(Boolean))];
   if(u.join('\n')!==CATS.join('\n')){CATS.splice(0,CATS.length,...u);ORDER.splice(0,ORDER.length,null,...u)}fillCatSel()};
 const fillCatSel=()=>{const sl=$('fCat');const v=sl.value;sl.innerHTML=CATS.map(c=>`<option>${esc(c)}</option>`).join('')+'<option value="__new">+ Nouvelle catégorie…</option>';if(v)sl.value=v};
 const render=()=>{
-  syncCats();renderBar();
+  syncCats();renderBar();if($('set').open)drawCats();
   const card=it=>{const pr=it.price?`<b class="pc">${PR[it.price-1]}</b>`:'';
     const im=src(it);return `<div class="card ${im?'pic':'txt'}" data-id="${esc(it.id)}" role="button" tabindex="0" aria-label="${esc(it.name)}">${im?`<img src="${im}" alt="">`:''}<div class="cb"><div class="top"><div class="nm">${esc(it.name)}</div>${pr?`<div class="rt">${pr}</div>`:''}</div><div class="meta"><span>${esc(it.brand&&it.brand!==it.name?it.brand:it.cat)}</span>${safe(it.link)?`<a class="go" href="${esc(it.link)}" target="_blank" rel="noopener" aria-label="Ouvrir le site de ${esc(it.brand||it.name)}" title="Ouvrir le site"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>`:''}</div></div></div>`};
   const filt=F.cols.size||F.pr.size;
@@ -570,7 +584,33 @@ const drawSync=()=>{const on=!!A.get().on;$('syBtn').dataset.s=on?stat:'off';
   $('syGo').textContent=L[s];$('syGo').hidden=!CLIENT_ID;$('syGo').disabled=s==='busy'||s==='offline';$('syOff').hidden=!on};
 // ---- settings panel ----
 let setT;
-const openSet=()=>{if($('dlg').open){closeEd();if($('dlg').open)return}const d=$('set');drawSync();$('instHint').hidden=!(/iP(hone|ad|od)/.test(navigator.userAgent)&&!navigator.standalone);d.classList.remove('out');clearTimeout(setT);if(!d.open){d.show();document.body.classList.add('side');requestAnimationFrame(()=>setTrack(0,false))}};
+let catEd=null;
+const drawCats=force=>{const L=$('catL');if(!force&&L.contains(document.activeElement)&&document.activeElement.tagName==='INPUT')return;
+  const row=c=>{const n=items.filter(i=>i.cat===c).length;
+    if(catEd===c)return `<div class="cr"><input data-ci value="${esc(c)}" maxlength="40" aria-label="Nouveau nom de ${esc(c)}"><button class="btn p" data-cok>OK</button><button class="btn" data-cx>Annuler</button><p class="hint" data-ch></p></div>`;
+    return `<div class="cr"><span class="cn">${esc(c)}</span><span class="cc">${n}</span><button class="btn" data-cren="${esc(c)}">Renommer</button>${n?'':`<button class="btn" data-cdel="${esc(c)}">Supprimer</button>`}</div>`};
+  L.innerHTML=CATS.map(row).join('')+(catEd===''?`<div class="cr"><input data-ci value="" maxlength="40" placeholder="Ex. Voyage, Vélo, Cuisine" aria-label="Nom de la nouvelle catégorie"><button class="btn p" data-cok>Ajouter</button><button class="btn" data-cx>Annuler</button><p class="hint" data-ch></p></div>`:'<button class="btn add" data-cnew>+ Nouvelle catégorie</button>');
+  const i=L.querySelector('[data-ci]');if(i){i.focus();if(catEd)i.select()}};
+const catHint=()=>{const i=$('catL').querySelector('[data-ci]'),h=$('catL').querySelector('[data-ch]');if(!i||!h)return;const v=i.value.trim();
+  const ex=v&&CATS.find(c=>norm(c)===norm(v)&&c!==catEd);h.textContent=ex?(catEd?`« ${ex} » existe déjà : les fiches de « ${catEd} » y seront regroupées.`:`« ${ex} » existe déjà.`):''};
+const catOk=()=>{const i=$('catL').querySelector('[data-ci]');if(!i)return;const v=i.value.trim().replace(/\s+/g,' ');if(!v){i.focus();return}
+  const now=Date.now(),A=catEd;const ex=CATS.find(c=>norm(c)===norm(v)&&c!==A);const T=ex||v;catEd=null;
+  if(A===''){if(!ex)ucats=mergeCats(ucats,[{n:T,u:now,o:now}]);save();render();drawCats(1);toast(ex?`« ${T} » existe déjà`:`Catégorie « ${T} » ajoutée`);return}
+  if(T===A){drawCats(1);return}
+  const o=(catMeta().get(A)||{o:now}).o;let n=0;items=items.map(it=>it.cat===A?(n++,{...it,cat:T,u:now}):it);
+  ucats=mergeCats(ucats,[{n:A,u:now,o,del:1},...(ex?[]:[{n:T,u:now,o}])]);if(F.cat===A)F.cat=T;save();render();drawCats(1);
+  toast(ex?`${n} fiche${n>1?'s':''} déplacée${n>1?'s':''} dans « ${T} »`:`« ${A} » renommée en « ${T} »`)};
+$('catL').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if('cren' in d){catEd=d.cren;drawCats(1);catHint()}
+  else if('cnew' in d){catEd='';drawCats(1)}
+  else if('cx' in d){catEd=null;drawCats(1)}
+  else if('cok' in d)catOk();
+  else if('cdel' in d){const A=d.cdel;if(items.some(i=>i.cat===A))return;const m=catMeta().get(A)||{o:Date.now()};
+    ucats=mergeCats(ucats,[{n:A,u:Date.now(),o:m.o,del:1}]);if(F.cat===A)F.cat=null;save();render();drawCats(1);
+    toast(`Catégorie « ${A} » supprimée`,()=>{ucats=mergeCats(ucats,[{n:A,u:Date.now(),o:m.o}]);save();render();drawCats(1)})}});
+$('catL').addEventListener('input',catHint);
+$('catL').addEventListener('keydown',e=>{if(e.target.matches('[data-ci]')){if(e.key==='Enter'){e.preventDefault();catOk()}else if(e.key==='Escape'){e.stopPropagation();catEd=null;drawCats(1)}}});
+const openSet=()=>{catEd=null;drawCats(1);if($('dlg').open){closeEd();if($('dlg').open)return}const d=$('set');drawSync();$('instHint').hidden=!(/iP(hone|ad|od)/.test(navigator.userAgent)&&!navigator.standalone);d.classList.remove('out');clearTimeout(setT);if(!d.open){d.show();document.body.classList.add('side');requestAnimationFrame(()=>setTrack(0,false))}};
 const closeSet=()=>{const d=$('set');if(!d.open)return;const fin=()=>{d.close();d.classList.remove('out');document.body.classList.remove('side');setTrack(0,false)};if(RM.matches){fin();return}d.classList.add('out');clearTimeout(setT);setT=setTimeout(fin,300)};
 // ---- import / export (a JSON file with the photos inside) ----
 const blobToData=b=>new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=ko;r.readAsDataURL(b)});
