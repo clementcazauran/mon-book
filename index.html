@@ -463,19 +463,27 @@ const nameOf=(r,g,b)=>{r/=255;g/=255;b/=255;const mx=Math.max(r,g,b),mn=Math.min
   if(l<.14)return 'noir';if(l>.9)return 'blanc';if(s<.16)return l<.3?'noir':l>.8?'blanc':'gris';
   if(h>=12&&h<50){if(l<.42||(s<.75&&l<.64))return 'marron';if(s<.6&&l>=.64)return 'beige'}
   if(h<15||h>=345)return l>.72?'rose':'rouge';if(h<40)return 'orange';if(h<68)return 'jaune';if(h<170)return 'vert';if(h<255)return 'bleu';if(h<290)return 'violet';return 'rose'};
-// 64x64 pixels -> up to 3 names. The frame's dominant colours are treated as backdrop and only kept
-// if they are also strong in the centre; pixels count more near the centre; colours (not grey/black/white) need less share
+// 64x64 pixels -> up to 3 names.
+// Backdrop: when the frame is mostly one colour (product shot on white, grey, beige…), every pixel of that colour
+// reachable from the frame is removed (flood fill), so only the object is ranked. Full-bleed photos keep all pixels,
+// weighted towards the centre. Colours need less share than black/grey/white to count.
 const NEUTRAL=new Set(['noir','gris','blanc']);
-const rank=(px,S=64)=>{const border={},fg={};let bt=0,ft=0;const name=[];
-  for(let y=0;y<S;y++)for(let x=0;x<S;x++){const i=(y*S+x)*4;if(px[i+3]<128)continue;const k=nameOf(px[i],px[i+1],px[i+2]);
-    const e=Math.min(x,y,S-1-x,S-1-y);if(e<5){border[k]=(border[k]||0)+1;bt++}
-    const dx=(x-S/2)/(S/2),dy=(y-S/2)/(S/2),w=Math.max(.15,1-(dx*dx+dy*dy)*.7);fg[k]=(fg[k]||0)+w;ft+=w}
-  if(!ft)return [];
-  const bg=new Set(Object.entries(border).filter(e=>e[1]/bt>=.1).map(e=>e[0]));
-  const inner={};let it=0;for(const[k,v]of Object.entries(fg))if(!bg.has(k)){inner[k]=v;it+=v}
-  const out=Object.entries(inner).sort((a,b)=>b[1]-a[1]).filter(([k,v])=>v/it>=(NEUTRAL.has(k)?.18:.07)).map(e=>e[0]);
-  // backdrop colour that is also the object's (white mug on white): keep it when it fills the centre
-  for(const k of bg)if(fg[k]/ft>=.55&&!out.includes(k))out.push(k);
+const rank=(px,S=64)=>{const N=S*S,ok=i=>px[i*4+3]>=128,rgb=i=>[px[i*4],px[i*4+1],px[i*4+2]];
+  const edge=[];for(let i=0;i<N;i++){const x=i%S,y=(i/S)|0;if((x<2||y<2||x>=S-2||y>=S-2)&&ok(i))edge.push(i)}
+  // backdrop = median colour of the frame; it counts when most of the frame is close to it
+  const med=[0,1,2].map(c=>{const v=edge.map(i=>px[i*4+c]).sort((x,y)=>x-y);return v[v.length>>1]});
+  const d2=(c,m)=>(c[0]-m[0])**2+(c[1]-m[1])**2+(c[2]-m[2])**2;
+  const bg=new Uint8Array(N);let bgName=null;
+  if(edge.length&&edge.filter(i=>d2(rgb(i),med)<40*40).length/edge.length>=.6){bgName=nameOf(...med);
+    // flood from the frame through pixels close to the backdrop, following soft gradients and shadows but stopping at edges
+    const q=edge.filter(i=>d2(rgb(i),med)<40*40);for(const i of q)bg[i]=1;
+    while(q.length){const i=q.pop(),x=i%S,y=(i/S)|0,ci=rgb(i);for(const j of [x>0?i-1:-1,x<S-1?i+1:-1,y>0?i-S:-1,y<S-1?i+S:-1])if(j>=0&&!bg[j]&&ok(j)){const cj=rgb(j);if(d2(cj,med)<70*70&&d2(cj,ci)<16*16){bg[j]=1;q.push(j)}}}}
+  const fg={};let ft=0,all=0;
+  for(let i=0;i<N;i++){if(!ok(i))continue;all++;if(bg[i])continue;const x=i%S,y=(i/S)|0,dx=(x-S/2)/(S/2),dy=(y-S/2)/(S/2);
+    const w=bgName?1:Math.max(.15,1-(dx*dx+dy*dy)*.7);const k=nameOf(...rgb(i));fg[k]=(fg[k]||0)+w;ft+=w}
+  // nothing left once the backdrop is gone: the object is the backdrop's colour (white mug on white)
+  if(!ft||(bgName&&ft<all*.002))return bgName?[bgName]:[];
+  const out=Object.entries(fg).sort((a,b)=>b[1]-a[1]).filter(([k,v])=>v/ft>=(NEUTRAL.has(k)?.18:.07)).map(e=>e[0]);
   const r=out.slice(0,3);return r.length?r:[Object.entries(fg).sort((a,b)=>b[1]-a[1])[0][0]]};
 const loadImg=f=>new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>ok(im);im.onerror=ko;im.src=r.result};r.onerror=ko;r.readAsDataURL(f)});
 const analyse=async f=>{const im=await loadImg(f);const sc=Math.min(1,500/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);const x=c.getContext('2d');x.drawImage(im,0,0,c.width,c.height);
