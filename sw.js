@@ -1,6 +1,6 @@
 // App shell offline: the page and its icons come from the cache, refreshed in the background.
 // Google Fonts are cached on first use. Google sign-in and Drive calls always go to the network.
-const V='monbook-v4';
+const V='monbook-v5';
 const SHELL=['./','./index.html','./manifest.webmanifest','./icon-180.png','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
