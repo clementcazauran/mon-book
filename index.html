@@ -319,8 +319,8 @@ body.side main{margin-right:0}
     <div class="acts"><button class="btn" id="imBtn">Importer</button><button class="btn" id="exBtn">Exporter</button><button class="btn" id="rcBtn">Recalculer les couleurs</button></div>
     <hr>
     <h2>Tags automatiques</h2>
-    <p>Déduits du nom et de la marque. Avec une clé Claude, l’IA regarde aussi la photo (quelques centimes pour tout le book).</p>
-    <label class="cdef">Clé API Claude · reste sur cet appareil<input id="aiKey" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-…"></label>
+    <p>Déduits du nom et de la marque. Avec une clé Gemini gratuite (Google AI Studio), l’IA regarde aussi la photo.</p>
+    <label class="cdef">Clé API Gemini · reste sur cet appareil<input id="aiKey" type="password" autocomplete="off" spellcheck="false" placeholder="AIza…"></label>
     <div class="acts" style="margin-top:10px"><button class="btn" id="tgBtn">Taguer toutes les fiches</button></div>
     <hr>
     <p class="thl" style="margin-top:4px">Accentuation</p>
@@ -780,37 +780,46 @@ const TAGR=[
 ].map(([t,r])=>[t,new RegExp(r,'i')]);
 const ruleTags=it=>{const h=' '+norm([it.name,it.brand,it.note,(it.link||'').replace(/[\/_.?=&-]+/g,' ')].join(' '))+' ';return TAGR.filter(([,r])=>r.test(h)).map(([t])=>t)};
 const mergeTags=(a,b,max=8)=>[...new Set([...a,...b].map(t=>String(t).trim().toLowerCase()).filter(Boolean))].slice(0,max);
-// 2) Claude on the photo, with the user's own key (kept in this browser only, never synced)
-const AIK='mb-ai-key';const aiKey=()=>{try{return localStorage.getItem(AIK)||''}catch(e){return ''}};
+// 2) Gemini on the photo, with the user's own free key (kept in this browser only, never synced)
+const AIK='mb-gemini-key';const aiKey=()=>{try{return localStorage.getItem(AIK)||''}catch(e){return ''}};
+try{localStorage.removeItem('mb-ai-key')}catch(e){}
 const small=async blob=>{const bm=await createImageBitmap(blob);const sc=Math.min(1,512/Math.max(bm.width,bm.height));const c=document.createElement('canvas');c.width=Math.round(bm.width*sc);c.height=Math.round(bm.height*sc);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);bm.close&&bm.close();return c.toDataURL('image/jpeg',.82).split(',')[1]};
-let aiWarned=false;
+let aiWarned=false;const GMODELS=['gemini-flash-latest','gemini-2.5-flash'];let gm=0;
+const pause=ms=>new Promise(r=>setTimeout(r,ms));
 const aiTags=async(it,blob)=>{const key=aiKey();if(!key)return null;
-  const content=[];if(blob){try{content.push({type:'image',source:{type:'base64',media_type:'image/jpeg',data:await small(blob)}})}catch(e){}}
-  content.push({type:'text',text:`Fiche d'un moodboard d'inspiration.\nNom : ${it.name||'—'}\nMarque : ${it.brand||'—'}\nCatégorie : ${it.cat||'—'}\nTags déjà présents : ${(it.tags||[]).join(', ')||'aucun'}\n\nPropose 3 à 6 tags courts en français, en minuscules, pour retrouver cet objet : type d'objet, matière, style, époque ou usage. Pas de couleur (déjà gérée), pas la marque, pas la catégorie, pas de tag déjà présent.`});
-  const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2026-10-21','anthropic-dangerous-direct-browser-access':'true'},
-    body:JSON.stringify({model:'claude-haiku-5-5',max_tokens:4000,output_config:{effort:'low',format:{type:'json_schema',schema:{type:'object',properties:{tags:{type:'array',items:{type:'string'}}},required:['tags'],additionalProperties:false}}},messages:[{role:'user',content}]})});
-  if(!r.ok){if((r.status===401||r.status===403)&&!aiWarned){aiWarned=true;toast('Clé Claude refusée. Vérifie-la dans les Réglages.')}throw new Error('api '+r.status)}
-  const m=await r.json();if(m.stop_reason==='refusal')return null;const tb=(m.content||[]).find(b=>b.type==='text');if(!tb)return null;
-  try{const t=JSON.parse(tb.text).tags;return Array.isArray(t)?t.filter(x=>typeof x==='string'&&x.length<=30).slice(0,6):null}catch(e){return null}};
-// new fiche in the editor: rules at once, Claude in the background (merged when it answers, if the same fiche is still open)
+  const parts=[];if(blob){try{parts.push({inline_data:{mime_type:'image/jpeg',data:await small(blob)}})}catch(e){}}
+  parts.push({text:`Fiche d'un moodboard d'inspiration.\nNom : ${it.name||'—'}\nMarque : ${it.brand||'—'}\nCatégorie : ${it.cat||'—'}\nTags déjà présents : ${(it.tags||[]).join(', ')||'aucun'}\n\nPropose 3 à 6 tags courts en français, en minuscules, pour retrouver cet objet : type d'objet, matière, style, époque ou usage. Pas de couleur (déjà gérée), pas la marque, pas la catégorie, pas de tag déjà présent.`});
+  const body=JSON.stringify({contents:[{role:'user',parts}],generationConfig:{temperature:.4,responseMimeType:'application/json',responseSchema:{type:'OBJECT',properties:{tags:{type:'ARRAY',items:{type:'STRING'}}},required:['tags']}}});
+  for(let tries=0;;tries++){
+    const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GMODELS[gm]}:generateContent`,{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':key},body});
+    if(r.ok){const m=await r.json();const t=(((m.candidates||[])[0]||{}).content||{}).parts;const txt=t&&t.map(p=>p.text||'').join('');if(!txt)return null;
+      try{const g=JSON.parse(txt).tags;return Array.isArray(g)?g.filter(x=>typeof x==='string'&&x.length<=30).map(x=>x.toLowerCase().trim()).slice(0,6):null}catch(e){return null}}
+    if(r.status===404&&gm<GMODELS.length-1){gm++;continue}
+    // free tier: a few requests a minute, so wait and retry
+    if((r.status===429||r.status===503)&&tries<4){await pause(r.status===429?15000:4000);continue}
+    let msg='';try{msg=JSON.stringify(await r.json())}catch(e){}
+    if((r.status===400&&/API_KEY|api key/i.test(msg)||r.status===401||r.status===403)&&!aiWarned){aiWarned=true;toast('Clé Gemini refusée. Vérifie-la dans les Réglages.')}
+    else if(r.status===429&&!aiWarned){aiWarned=true;toast('Quota gratuit Gemini atteint pour aujourd’hui. Réessaie demain.')}
+    throw new Error('api '+r.status)}};
+// new fiche in the editor: rules at once, Gemini in the background (merged when it answers, if the same fiche is still open)
 let tagRun=0;
 const suggestTags=async()=>{if(cur||!draft)return;const id=draft.id,run=++tagRun;
   const it={name:$('fName').value,brand:$('fBrand').value,note:$('fNote').value,link:$('fLink').value,cat:$('fCat').value,tags:$('fTags').value.split(',').map(t=>t.trim()).filter(Boolean)};
   const add=t=>{if(!draft||draft.id!==id||run!==tagRun)return;const now=$('fTags').value.split(',').map(x=>x.trim()).filter(Boolean);$('fTags').value=mergeTags(now,t).join(', ')};
   add(ruleTags(it));
   if(!aiKey())return;try{const b=draft.img?await blobOf(draft):null;const t=await aiTags({...it,tags:$('fTags').value.split(',').map(x=>x.trim()).filter(Boolean)},b);if(t)add(t)}catch(e){}};
-// all fiches: rules for every fiche, Claude for those with a photo when a key is set (undoable)
-const tagAll=async()=>{const b=$('tgBtn');if(b.disabled)return;b.disabled=true;const old=new Map();let n=0,k=0,fail=0;const key=aiKey();
+// all fiches: rules for every fiche, Gemini for those with a photo when a key is set (undoable)
+const tagAll=async()=>{const b=$('tgBtn');if(b.disabled)return;b.disabled=true;const old=new Map();let n=0,k=0,fail=0;const key=aiKey();aiWarned=false;
   const save1=(it,t)=>{const nt=mergeTags(it.tags,t);if(nt.join()!==it.tags.join()){if(!old.has(it.id))old.set(it.id,it.tags);it.tags=nt;it.u=Date.now();n++}};
   for(const it of items)save1(it,ruleTags(it));
   if(key){const L=items.filter(i=>i.img);let i=0;
-    const work=async()=>{while(i<L.length){const it=L[i++];b.textContent=`Tags IA… ${++k}/${L.length}`;try{const t=await aiTags(it,await blobOf(it));if(t)save1(it,t)}catch(e){fail++;if(fail>4&&!k)break}}};
-    await Promise.all([work(),work(),work()])}
+    const work=async()=>{while(i<L.length){const it=L[i++];b.textContent=`Tags IA… ${++k}/${L.length}`;try{const t=await aiTags(it,await blobOf(it));fail=0;if(t)save1(it,t)}catch(e){if(++fail>2||aiWarned)break}}};
+    await work()}
   b.disabled=false;b.textContent='Taguer toutes les fiches';if(n){save();render()}
   toast(n?`Tags ajoutés sur ${n} fiche${n>1?'s':''}`:'Aucun nouveau tag',n?()=>{const t=Date.now();for(const it of items)if(old.has(it.id)){it.tags=old.get(it.id);it.u=t}save();render()}:null)};
 $('tgBtn').onclick=tagAll;
 $('aiKey').value=aiKey();
-$('aiKey').addEventListener('change',e=>{const v=e.target.value.trim();try{v?localStorage.setItem(AIK,v):localStorage.removeItem(AIK)}catch(err){}aiWarned=false;toast(v?'Clé Claude enregistrée sur cet appareil':'Clé Claude retirée')});
+$('aiKey').addEventListener('change',e=>{const v=e.target.value.trim();try{v?localStorage.setItem(AIK,v):localStorage.removeItem(AIK)}catch(err){}aiWarned=false;toast(v?'Clé Gemini enregistrée sur cet appareil':'Clé Gemini retirée')});
 // re-run colour detection on every fiche photo (undoable)
 const blobOf=async it=>!it.img?null:it.img.startsWith('h:')?imgGet(it.img.slice(2)):toBlob(it.img);
 const recolor=async()=>{const b=$('rcBtn');if(b.disabled)return;b.disabled=true;const old=new Map();let n=0,k=0;const L=items.filter(i=>i.img);
