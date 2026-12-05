@@ -11,6 +11,16 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
+<script>
+window.mbTheme=c=>{const r=document.documentElement.style,m=document.querySelector('meta[name=theme-color]'),P=['--bg','--sf','--sf2','--ln','--ink','--mut','color-scheme'];
+  if(!c||!/^#[0-9a-f]{6}$/i.test(c)||c.toLowerCase()==='#0a0a0a'){P.forEach(p=>r.removeProperty(p));if(m)m.content='#0A0A0A';return}
+  const b=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),L=v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4};
+  const light=.2126*L(b[0])+.7152*L(b[1])+.0722*L(b[2])>.35,ink=light?[24,18,16]:[244,239,236];
+  const hx=a=>'#'+a.map(v=>Math.round(v).toString(16).padStart(2,'0')).join(''),mix=t=>hx(b.map((v,i)=>v+(ink[i]-v)*t));
+  r.setProperty('--bg',c);r.setProperty('--sf',mix(.06));r.setProperty('--sf2',mix(.1));r.setProperty('--ln',mix(.18));
+  r.setProperty('--ink',hx(ink));r.setProperty('--mut',mix(.62));r.setProperty('color-scheme',light?'light':'dark');if(m)m.content=c};
+try{mbTheme(localStorage.getItem('mb-theme'))}catch(e){}
+</script>
 <title>Mon book</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -163,6 +173,11 @@ body.side main{margin-right:440px}
 .cl .ask{flex-basis:100%;margin:0;color:var(--ink)}
 .cl .btn.dang{color:#ff8a75;border-color:#ff8a7566}
 .cl .cadd{margin-top:12px;justify-self:start}
+.th{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+.tsw{width:40px;height:40px;border-radius:50%;border:1px solid color-mix(in srgb,var(--ink) 25%,transparent);padding:0;cursor:pointer;display:block;overflow:hidden}
+.tsw.on{outline:2px solid var(--acc);outline-offset:3px}
+.tcu{background:conic-gradient(#e5484d,#f5d90a,#30a46c,#3e63dd,#8e4ec6,#e5484d)}
+.tcu input{opacity:0;width:100%;height:100%;border:0;padding:0;cursor:pointer}
 .cdef{display:grid;gap:4px;font-size:13px;color:var(--mut);margin-top:12px}
 .cdef select{background:var(--bg);border:1px solid var(--ln);border-radius:6px;padding:9px 10px;font-size:16px;color:var(--ink);width:100%}
 .fm .sw{padding:0;grid-template-columns:repeat(12,1fr);gap:6px}
@@ -277,6 +292,10 @@ body.side main{margin-right:0}
     <p>Une nouvelle fiche va dans la catégorie affichée, ou dans celle-ci si tu es sur « Toutes les catégories ». Avec « Aucune », elle reste sans catégorie et n’apparaît que dans « Toutes les catégories ».</p>
     <p>Pour regrouper deux catégories, renomme l’une avec le nom de l’autre.</p>
     <div id="catL" class="cl"></div>
+    <hr>
+    <h2>Couleur de l’app</h2>
+    <p>Noir par défaut. Sur une couleur claire, le texte passe en noir pour rester lisible.</p>
+    <div id="thL" class="th"></div>
     <p id="instHint" hidden><br>Pour l’installer sur ton iPhone : dans Safari, touche Partager puis « Sur l’écran d’accueil ».</p>
   </div>
 </dialog>
@@ -288,7 +307,9 @@ const CATS=['Mode','Chaussures','Accessoires','Tech','Gadget','Maison & design',
 const COLS=[['rouge','#e5484d'],['orange','#f76b15'],['jaune','#f5d90a'],['vert','#30a46c'],['bleu','#3e63dd'],['violet','#8e4ec6'],['rose','#e93d82'],['marron','#7a4a2a'],['beige','#d9c3a0'],['noir','#0a0a0a'],['gris','#8b8d98'],['blanc','#f4f4f5']];
 const PR=['€','€€','€€€','€€€€'];
 const ORDER=[null,...CATS];
-const BASE_CATS=[...CATS];let ucats=[],defc={n:'',u:0};
+const BASE_CATS=[...CATS];let ucats=[],defc={n:'',u:0},theme={c:'',u:0};
+const normT=d=>({c:d&&/^#[0-9a-f]{6}$/i.test(d.c||'')?String(d.c).toLowerCase():'',u:+(d&&d.u)||0});
+const THEMES=[['#0a0a0a','Noir'],['#1c1c1e','Anthracite'],['#0f1a2e','Bleu nuit'],['#11201a','Vert forêt'],['#2a0f12','Bordeaux'],['#1f1226','Prune'],['#241a14','Brun'],['#f3eee6','Crème'],['#ffffff','Blanc']];
 const defCat=()=>defc.u&&!defc.n?'':CATS.includes(defc.n)?defc.n:CATS[0];
 const normDef=d=>d?{n:String(d.n||''),u:+d.u||0}:{n:'',u:0};
 const mergeCats=(a,b)=>{const m=new Map();for(const c of [...a,...b]){if(!c||!c.n)continue;const u=+c.u||0;if(m.has(c.n)&&u<=m.get(c.n).u)continue;
@@ -311,7 +332,7 @@ const toBlob=d=>fetch(d).then(r=>r.blob());
 const hashOf=async b=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',await b.arrayBuffer()))].slice(0,12).map(x=>x.toString(16).padStart(2,'0')).join('');
 const storeImg=async b=>{const h=await hashOf(b);await imgPut(h,b);if(!URLS.has(h))URLS.set(h,URL.createObjectURL(b));return 'h:'+h};
 let warned=false;
-const save=()=>{Promise.all([kvSet('items',items),kvSet('tomb',tomb),kvSet('cats',ucats),kvSet('defc',defc)]).catch(()=>{if(!warned){warned=true;toast('Impossible d’enregistrer sur cet appareil. Libère de la place puis réessaie.')}});schedule();return true};
+const save=()=>{Promise.all([kvSet('items',items),kvSet('tomb',tomb),kvSet('cats',ucats),kvSet('defc',defc),kvSet('theme',theme)]).catch(()=>{if(!warned){warned=true;toast('Impossible d’enregistrer sur cet appareil. Libère de la place puis réessaie.')}});schedule();return true};
 
 const F={cat:null,cols:new Set(),pr:new Set(),q:''};
 const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
@@ -325,7 +346,7 @@ const syncCats=()=>{const u=[...new Set([...[...catMeta().values()].filter(c=>!c
   if(u.join('\n')!==CATS.join('\n')){CATS.splice(0,CATS.length,...u);ORDER.splice(0,ORDER.length,null,...u)}fillCatSel()};
 const fillCatSel=()=>{const sl=$('fCat');const v=sl.value;sl.innerHTML='<option value="">Sans catégorie</option>'+CATS.map(c=>`<option>${esc(c)}</option>`).join('')+'<option value="__new">+ Nouvelle catégorie…</option>';if(v!==undefined)sl.value=v};
 const render=()=>{
-  syncCats();renderBar();if($('set').open)drawCats();
+  applyTheme();syncCats();renderBar();if($('set').open)drawCats();
   const card=it=>{const pr=it.price?`<b class="pc">${PR[it.price-1]}</b>`:'';
     const im=src(it);return `<div class="card ${im?'pic':'txt'}" data-id="${esc(it.id)}" role="button" tabindex="0" aria-label="${esc(it.name)}">${im?`<img src="${im}" alt="">`:''}<div class="cb"><div class="top"><div class="nm">${esc(it.name)}</div>${pr?`<div class="rt">${pr}</div>`:''}</div><div class="meta"><span>${esc(it.brand&&it.brand!==it.name?it.brand:it.cat||'Sans catégorie')}</span>${safe(it.link)?`<a class="go" href="${esc(it.link)}" target="_blank" rel="noopener" aria-label="Ouvrir le site de ${esc(it.brand||it.name)}" title="Ouvrir le site"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>`:''}</div></div></div>`};
   const filt=F.cols.size||F.pr.size;
@@ -547,7 +568,7 @@ const mergeDocs=(L,R)=>{const tm=new Map();for(const x of [...L.tomb,...R.tomb])
   const im=new Map();for(const it of [...L.items,...R.items]){if(!it||!it.id)continue;const o=im.get(it.id);if(!o||(it.u||0)>(o.u||0))im.set(it.id,it)}
   const lid=new Set(L.items.map(i=>i.id));
   const order=[...R.items.filter(i=>i&&!lid.has(i.id)).map(i=>i.id),...L.items.map(i=>i.id)];
-  return {items:[...new Set(order)].map(id=>im.get(id)).filter(it=>{const t=tm.get(it.id);return !t||(it.u||0)>t.u}),tomb:[...tm.values()],cats:mergeCats(L.cats||[],R.cats||[]),def:[normDef(L.def),normDef(R.def)].reduce((a,b)=>b.u>a.u?b:a)}};
+  return {items:[...new Set(order)].map(id=>im.get(id)).filter(it=>{const t=tm.get(it.id);return !t||(it.u||0)>t.u}),tomb:[...tm.values()],cats:mergeCats(L.cats||[],R.cats||[]),def:[normDef(L.def),normDef(R.def)].reduce((a,b)=>b.u>a.u?b:a),theme:[normT(L.theme),normT(R.theme)].reduce((a,b)=>b.u>a.u?b:a)}};
 const pool=async(list,n,fn)=>{let k=0;await Promise.all(Array.from({length:Math.min(n,list.length)},async()=>{while(k<list.length)await fn(list[k++])}))};
 let syncing=false,again=false,stat='off',lastSync=+localStorage.getItem('mb-last')||0,sT;
 const schedule=()=>{clearTimeout(sT);sT=setTimeout(sync,1500)};
@@ -560,12 +581,12 @@ const sync=async()=>{
   try{
     if(!A.get().email){try{const ab=await (await api('/drive/v3/about?fields=user(emailAddress)')).json();if(ab.user&&ab.user.emailAddress)A.set({...A.get(),email:ab.user.emailAddress})}catch(e){if(e&&e.auth)throw e}}
     const files=await listAll();const by=new Map(files.map(f=>[f.name,f.id]));
-    let R={items:[],tomb:[],cats:[],def:{n:'',u:0}};const bid=by.get('book.json');
-    if(bid){const d=await (await api('/drive/v3/files/'+bid+'?alt=media')).json();R={items:Array.isArray(d.items)?d.items:[],tomb:Array.isArray(d.tomb)?d.tomb:[],cats:Array.isArray(d.cats)?d.cats:[],def:normDef(d.def)}}
+    let R={items:[],tomb:[],cats:[],def:{n:'',u:0},theme:{c:'',u:0}};const bid=by.get('book.json');
+    if(bid){const d=await (await api('/drive/v3/files/'+bid+'?alt=media')).json();R={items:Array.isArray(d.items)?d.items:[],tomb:Array.isArray(d.tomb)?d.tomb:[],cats:Array.isArray(d.cats)?d.cats:[],def:normDef(d.def),theme:normT(d.theme)}}
     // merge against the fiches as they are now (no await between merge and assignment, so no edit is lost)
-    const M=mergeDocs({items,tomb,cats:ucats,def:defc},R);
-    const localChanged=JSON.stringify(M)!==JSON.stringify({items,tomb,cats:ucats,def:defc});
-    if(localChanged){items=M.items;tomb=M.tomb;ucats=M.cats;defc=M.def;await Promise.all([kvSet('items',items),kvSet('tomb',tomb),kvSet('cats',ucats),kvSet('defc',defc)]);render()}
+    const M=mergeDocs({items,tomb,cats:ucats,def:defc,theme},R);
+    const localChanged=JSON.stringify(M)!==JSON.stringify({items,tomb,cats:ucats,def:defc,theme});
+    if(localChanged){items=M.items;tomb=M.tomb;ucats=M.cats;defc=M.def;theme=M.theme;await Promise.all([kvSet('items',items),kvSet('tomb',tomb),kvSet('cats',ucats),kvSet('defc',defc),kvSet('theme',theme)]);render()}
     const refs=[...new Set(M.items.filter(i=>i.img&&i.img.startsWith('h:')).map(i=>i.img.slice(2)))];
     // photos this device has but Drive doesn't
     await pool(refs.filter(h=>!by.has('photo-'+h+'.jpg')),3,async h=>{const b=await imgGet(h);if(b)await upload('photo-'+h+'.jpg',b)});
@@ -594,6 +615,14 @@ const drawSync=()=>{const on=!!A.get().on;$('syBtn').dataset.s=on?stat:'off';
 // ---- settings panel ----
 let setT;
 let catEd=null,catDel=null;
+let thApplied=null;
+const applyTheme=()=>{if(thApplied!==theme.c){thApplied=theme.c;mbTheme(theme.c);try{localStorage.setItem('mb-theme',theme.c)}catch(e){}}if($('set').open)drawTheme()};
+const drawTheme=()=>{const cur=theme.c||'#0a0a0a',known=THEMES.some(t=>t[0]===cur);
+  $('thL').innerHTML=THEMES.map(([c,l])=>`<button type="button" class="tsw${c===cur?' on':''}" data-th="${c}" style="background:${c}" aria-label="${l}" aria-pressed="${c===cur}" title="${l}"></button>`).join('')
+    +`<label class="tsw tcu${known?'':' on'}" title="Autre couleur"${known?'':` style="background:${cur}"`}><input type="color" id="thC" value="${cur}" aria-label="Choisir une autre couleur"></label>`};
+const setTheme=c=>{c=String(c||'').toLowerCase();theme={c:c==='#0a0a0a'?'':c,u:Date.now()};save();applyTheme();drawTheme()};
+$('thL').addEventListener('click',e=>{const b=e.target.closest('[data-th]');if(b)setTheme(b.dataset.th)});
+$('thL').addEventListener('change',e=>{if(e.target.id==='thC')setTheme(e.target.value)});
 const drawDef=()=>{const sl=$('defSel');sl.innerHTML='<option value="">Aucune</option>'+CATS.map(c=>`<option>${esc(c)}</option>`).join('');sl.value=defCat()};
 $('defSel').onchange=()=>{defc={n:$('defSel').value,u:Date.now()};save();toast(defc.n?`Catégorie par défaut : « ${defc.n} »`:'Pas de catégorie par défaut')};
 const drawCats=force=>{drawDef();const L=$('catL');if(!force&&L.contains(document.activeElement)&&document.activeElement.tagName==='INPUT')return;
@@ -626,7 +655,7 @@ const delCat=A=>{if(A==null)return;const now=Date.now(),gone=items.filter(i=>i.c
     tomb=tomb.filter(x=>!ids.has(x.id));items=[...gone.map(i=>({...i,u:t})),...items];ucats=mergeCats(ucats,[{n:A,u:t,o:m.o}]);save();render();drawCats(1)})};
 $('catL').addEventListener('input',catHint);
 $('catL').addEventListener('keydown',e=>{if(e.target.matches('[data-ci]')){if(e.key==='Enter'){e.preventDefault();catOk()}else if(e.key==='Escape'){e.stopPropagation();catEd=null;drawCats(1)}}});
-const openSet=()=>{catEd=null;drawCats(1);if($('dlg').open){closeEd();if($('dlg').open)return}const d=$('set');drawSync();$('instHint').hidden=!(/iP(hone|ad|od)/.test(navigator.userAgent)&&!navigator.standalone);d.classList.remove('out');clearTimeout(setT);if(!d.open){d.show();document.body.classList.add('side');requestAnimationFrame(()=>setTrack(0,false))}};
+const openSet=()=>{catEd=null;drawCats(1);drawTheme();if($('dlg').open){closeEd();if($('dlg').open)return}const d=$('set');drawSync();$('instHint').hidden=!(/iP(hone|ad|od)/.test(navigator.userAgent)&&!navigator.standalone);d.classList.remove('out');clearTimeout(setT);if(!d.open){d.show();document.body.classList.add('side');requestAnimationFrame(()=>setTrack(0,false))}};
 const closeSet=()=>{const d=$('set');if(!d.open)return;const fin=()=>{d.close();d.classList.remove('out');document.body.classList.remove('side');setTrack(0,false)};if(RM.matches){fin();return}d.classList.add('out');clearTimeout(setT);setT=setTimeout(fin,300)};
 // ---- import / export (a JSON file with the photos inside) ----
 const blobToData=b=>new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=ko;r.readAsDataURL(b)});
@@ -639,12 +668,12 @@ const importFile=async f=>{let d;try{d=JSON.parse(await f.text())}catch(e){toast
     inc.push(x)}
   const tb=(d&&Array.isArray(d.tomb)?d.tomb:[]).filter(t=>t&&t.id&&+t.u).map(t=>({id:String(t.id),u:+t.u}));
   const ic=(d&&Array.isArray(d.cats)?d.cats:[]).filter(c=>c&&c.n);
-  const was=new Map(items.map(i=>[i.id,i.u]));const M=mergeDocs({items,tomb,cats:ucats,def:defc},{items:inc,tomb:tb,cats:ic,def:normDef(d&&d.def)});items=M.items;tomb=M.tomb;ucats=M.cats;defc=M.def;save();render();
+  const was=new Map(items.map(i=>[i.id,i.u]));const M=mergeDocs({items,tomb,cats:ucats,def:defc,theme},{items:inc,tomb:tb,cats:ic,def:normDef(d&&d.def),theme:normT(d&&d.theme)});items=M.items;tomb=M.tomb;ucats=M.cats;defc=M.def;theme=M.theme;save();render();
   const now2=new Set(items.map(i=>i.id));let a=0,m=0,r=0;for(const i of items){if(!was.has(i.id))a++;else if(was.get(i.id)!==i.u)m++}for(const id of was.keys())if(!now2.has(id))r++;
   const p=(n,w)=>`${n} fiche${n>1?'s':''} ${w}${n>1?'s':''}`;const out=[a&&p(a,'importée'),m&&p(m,'mise à jour').replace('mise à jours','mises à jour'),r&&p(r,'supprimée')].filter(Boolean);
   toast(out.length?out.join(', '):'Ces fiches sont déjà dans ton book.')};
 const exportFile=async()=>{const out=[];for(const it of items){const x={...it};if(it.img&&it.img.startsWith('h:')){const b=await imgGet(it.img.slice(2));x.img=b?await blobToData(b):''}out.push(x)}
-  const blob=new Blob([JSON.stringify({app:'monbook',v:1,items:out,cats:ucats,def:defc})],{type:'application/json'});
+  const blob=new Blob([JSON.stringify({app:'monbook',v:1,items:out,cats:ucats,def:defc,theme})],{type:'application/json'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`mon-book-${new Date().toISOString().slice(0,10)}.json`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)};
 $('imFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)importFile(f)};
 const UI={
@@ -656,7 +685,7 @@ const UI={
 // ---- start ----
 (async()=>{
   authReturn();
-  try{items=(await kvGet('items'))||[];tomb=(await kvGet('tomb'))||[];ucats=(await kvGet('cats'))||[];defc=normDef(await kvGet('defc'))}catch(e){toast('Ce navigateur ne permet pas d’enregistrer tes fiches.')}
+  try{items=(await kvGet('items'))||[];tomb=(await kvGet('tomb'))||[];ucats=(await kvGet('cats'))||[];defc=normDef(await kvGet('defc'));theme=normT(await kvGet('theme'))}catch(e){toast('Ce navigateur ne permet pas d’enregistrer tes fiches.')}
   await Promise.all([...new Set(items.filter(i=>i.img&&i.img.startsWith('h:')).map(i=>i.img.slice(2)))].map(async h=>{try{const b=await imgGet(h);if(b)URLS.set(h,URL.createObjectURL(b))}catch(e){}}));
   render();drawSync();
   if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
