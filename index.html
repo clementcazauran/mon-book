@@ -495,11 +495,17 @@ new ResizeObserver(()=>document.documentElement.style.setProperty('--barh',$('po
 const ph=()=>{$('q').placeholder=innerWidth>760?'Chercher un nom, une marque, un tag…':'Chercher'};ph();
 addEventListener('resize',()=>{ph();if(pk)closePop()});
 // colour detection: sample pixels, bucket each into one of 12 names
-const nameOf=(r,g,b)=>{r/=255;g/=255;b/=255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2,d=mx-mn;const s=d?d/(1-Math.abs(2*l-1)):0;let h=0;if(d){h=mx===r?((g-b)/d)%6:mx===g?(b-r)/d+2:(r-g)/d+4;h=(h*60+360)%360}
-  if(l<.14)return 'noir';if(l>.9)return 'blanc';if(s<.16)return l<.3?'noir':l>.8?'blanc':'gris';
+const hslOf=(r,g,b)=>{r/=255;g/=255;b/=255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2,d=mx-mn;const s=d?d/(1-Math.abs(2*l-1)):0;let h=0;if(d){h=mx===r?((g-b)/d)%6:mx===g?(b-r)/d+2:(r-g)/d+4;h=(h*60+360)%360}return [h,s,l]};
+const cls=(h,s,l)=>{if(l<.14)return 'noir';if(l>.9)return 'blanc';if(s<.16)return l<.3?'noir':l>.8?'blanc':'gris';
   if(h>=12&&h<50){if(l<.42||(s<.75&&l<.64))return 'marron';if(s<.6&&l>=.64)return 'beige'}
   if(h<15||h>=345)return l>.72?'rose':'rouge';if(h<40)return 'orange';if(h<68)return 'jaune';if(h<170)return 'vert';if(h<255)return 'bleu';if(h<290)return 'violet';return 'rose'};
-// 64x64 pixels -> up to 3 names.
+const nameOf=(r,g,b)=>cls(...hslOf(r,g,b));
+// Tolerant naming: a pixel close to a boundary (hue, lightness or saturation) also votes, more lightly, for the neighbouring colour,
+// so an orange-brown or a dusty pink shows up under both names.
+const NUDGE=[[-14,0,0],[14,0,0],[0,0,-.07],[0,0,.07],[0,-.08,0],[0,.08,0]];
+const namesOf=(r,g,b)=>{const [h,s,l]=hslOf(r,g,b),k=cls(h,s,l),alt=new Set();
+  for(const [dh,ds,dl] of NUDGE){const n=cls((h+dh+360)%360,Math.max(0,Math.min(1,s+ds)),Math.max(0,Math.min(1,l+dl)));if(n!==k&&!NEUTRAL.has(n))alt.add(n)}return [k,alt]};
+// 64x64 pixels -> up to 4 names.
 // Backdrop: when the frame is mostly one colour (product shot on white, grey, beige…), every pixel of that colour
 // reachable from the frame is removed (flood fill), so only the object is ranked. Full-bleed photos keep all pixels,
 // weighted towards the centre. Colours need less share than black/grey/white to count.
@@ -516,11 +522,11 @@ const rank=(px,S=64)=>{const N=S*S,ok=i=>px[i*4+3]>=128,rgb=i=>[px[i*4],px[i*4+1
     while(q.length){const i=q.pop(),x=i%S,y=(i/S)|0,ci=rgb(i);for(const j of [x>0?i-1:-1,x<S-1?i+1:-1,y>0?i-S:-1,y<S-1?i+S:-1])if(j>=0&&!bg[j]&&ok(j)){const cj=rgb(j);if(d2(cj,med)<70*70&&d2(cj,ci)<16*16){bg[j]=1;q.push(j)}}}}
   const fg={};let ft=0,all=0;
   for(let i=0;i<N;i++){if(!ok(i))continue;all++;if(bg[i])continue;const x=i%S,y=(i/S)|0,dx=(x-S/2)/(S/2),dy=(y-S/2)/(S/2);
-    const w=bgName?1:Math.max(.15,1-(dx*dx+dy*dy)*.7);const k=nameOf(...rgb(i));fg[k]=(fg[k]||0)+w;ft+=w}
+    const w=bgName?1:Math.max(.15,1-(dx*dx+dy*dy)*.7);const [k,alt]=namesOf(...rgb(i));fg[k]=(fg[k]||0)+w;ft+=w;for(const n of alt)fg[n]=(fg[n]||0)+w*.4}
   // nothing left once the backdrop is gone: the object is the backdrop's colour (white mug on white)
   if(!ft||(bgName&&ft<all*.002))return bgName?[bgName]:[];
-  const out=Object.entries(fg).sort((a,b)=>b[1]-a[1]).filter(([k,v])=>v/ft>=(NEUTRAL.has(k)?.18:.07)).map(e=>e[0]);
-  const r=out.slice(0,3);return r.length?r:[Object.entries(fg).sort((a,b)=>b[1]-a[1])[0][0]]};
+  const out=Object.entries(fg).sort((a,b)=>b[1]-a[1]).filter(([k,v])=>v/ft>=(NEUTRAL.has(k)?.18:.05)).map(e=>e[0]);
+  const r=out.slice(0,4);return r.length?r:[Object.entries(fg).sort((a,b)=>b[1]-a[1])[0][0]]};
 const loadImg=f=>new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>ok(im);im.onerror=ko;im.src=r.result};r.onerror=ko;r.readAsDataURL(f)});
 const analyse=async f=>{const im=await loadImg(f);const sc=Math.min(1,500/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);const x=c.getContext('2d');x.drawImage(im,0,0,c.width,c.height);
   const s=document.createElement('canvas');s.width=s.height=64;const y=s.getContext('2d');y.drawImage(im,0,0,64,64);
