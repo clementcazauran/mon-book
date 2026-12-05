@@ -37,6 +37,19 @@ var __mbMeta = function (src) {
     try { walk(JSON.parse(s.textContent)); } catch (e) {}
   }
   const offer = prod && [].concat(prod.offers || [])[0];
+  // no product data: many shops still list brand and price for their analytics (Google ecommerce)
+  let ecoBrand = '', ecoPrice = 0;
+  if (!prod) {
+    for (const s of document.querySelectorAll('script:not([src])')) {
+      const t = s.textContent;
+      if (!/ecommerce|item_brand|"products?"/.test(t)) continue;
+      const b = t.match(/"item_brand"\s*:\s*"([^"]{1,60})"/) || t.match(/"brand"\s*:\s*"([^"]{1,60})"/);
+      const pr = [...t.matchAll(/"price"\s*:\s*"?(\d+(?:[.,]\d+)?)/g)].find(m => parseFloat(m[1].replace(',', '.')) > 0);
+      if (b && !ecoBrand) ecoBrand = b[1];
+      if (pr && !ecoPrice) ecoPrice = parseFloat(pr[1].replace(',', '.'));
+      if (ecoBrand && ecoPrice) break;
+    }
+  }
   const brandOf = b => (b && typeof b === 'object' ? b.name : b) || '';
 
   // site name, from the page or the address (www.maison-kitsune.com -> Maison Kitsune)
@@ -56,16 +69,21 @@ var __mbMeta = function (src) {
   if (!name && img) name = clean(img.alt);
   // drop "| Site" / "– Site" tails
   if (site) name = name.replace(new RegExp(`\\s*[|–—-]\\s*${site.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}.*$`, 'i'), '').trim();
+  // "Product | Shop": drop a short shop name after the last bar
+  const bar = name.lastIndexOf(' | ');
+  if (bar > 0 && name.length - bar <= 33) name = name.slice(0, bar).trim();
   name = name.slice(0, 120);
 
-  const brand = cardLink ? site : clean(brandOf(prod && prod.brand) || metaC('product:brand', 'og:brand', 'brand') ||
+  const brand = cardLink ? site : clean(brandOf(prod && prod.brand) || metaC('product:brand', 'og:brand', 'brand') || ecoBrand ||
     ((q('[itemprop="brand"]') || {}).textContent || '') || site).slice(0, 60);
 
   const price = cardLink ? 0 : parseFloat(String((offer && (offer.price || offer.lowPrice)) ||
-    metaC('product:price:amount', 'og:price:amount', 'price') || '').replace(',', '.')) || 0;
+    metaC('product:price:amount', 'og:price:amount', 'price') || '').replace(',', '.')) || ecoPrice || 0;
 
   const canon = (q('link[rel="canonical"]') || {}).href || metaC('og:url');
   const link = cardLink && !prod ? cardLink : (canon && /^https?:/.test(canon) ? canon : location.href);
 
-  return { img: best, name, brand, price, link };
+  // brand only guessed from the site name: the extension then looks at the shop's analytics data
+  const weak = !cardLink && !brandOf(prod && prod.brand) && !metaC('product:brand', 'og:brand', 'brand') && !ecoBrand;
+  return { img: best, name, brand, price, link, weak };
 };

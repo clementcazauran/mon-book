@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Mon book",
-  "version": "1.0",
+  "version": "1.1",
   "description": "Ajoute une image à Mon book d'un clic droit, ou en la glissant dans la petite zone qui apparaît.",
   "permissions": ["contextMenus", "storage", "unlimitedStorage", "scripting", "tabs"],
   "host_permissions": ["<all_urls>"],

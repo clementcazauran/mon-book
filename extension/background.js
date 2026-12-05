@@ -16,11 +16,28 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
     });
     if (r && r.result) item = r.result;
   } catch (e) { /* pages Chrome protects (Web Store, chrome://): image and link only */ }
-  add(item);
+  add(await shopData(item, tab.id, info.frameId || 0));
 });
 
+// brand and price that the shop only gives to its analytics (window.dataLayer, Google ecommerce)
+async function shopData(item, tabId, frameId = 0) {
+  if (!item || !item.weak || tabId == null) return item;
+  try {
+    const [r] = await chrome.scripting.executeScript({
+      target: { tabId, frameIds: [frameId] }, world: 'MAIN',
+      func: () => { try { return JSON.stringify(window.dataLayer || []).slice(0, 400000); } catch (e) { return ''; } }
+    });
+    const t = (r && r.result) || '';
+    const b = t.match(/"item_brand"\s*:\s*"([^"]{1,60})"/) || t.match(/"brand"\s*:\s*"([^"]{1,60})"/);
+    const p = [...t.matchAll(/"price"\s*:\s*"?(\d+(?:[.,]\d+)?)/g)].find(m => parseFloat(m[1].replace(',', '.')) > 0);
+    if (b) item = { ...item, brand: b[1] };
+    if (p && !(item.price > 0)) item = { ...item, price: parseFloat(p[1].replace(',', '.')) };
+  } catch (e) {}
+  return item;
+}
+
 chrome.runtime.onMessage.addListener((m, sender, reply) => {
-  if (m.type === 'add') { add(m.item); return; }
+  if (m.type === 'add') { shopData(m.item, sender.tab && sender.tab.id, sender.frameId || 0).then(add); return; }
   if (m.type === 'pending') {
     chrome.storage.local.get({ queue: [] }).then(({ queue }) => {
       chrome.storage.local.set({ queue: [] });
