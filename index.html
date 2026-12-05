@@ -484,14 +484,14 @@ const A={get:()=>{try{return JSON.parse(localStorage.getItem('mb-auth'))||{}}cat
 const token=()=>{const a=A.get();return a.t&&a.sc===SCOPE&&a.exp>Date.now()?a.t:null};
 const connect=silent=>{const st=Math.random().toString(36).slice(2);sessionStorage.setItem('mb-st',st);
   const p=new URLSearchParams({client_id:CLIENT_ID,redirect_uri:location.origin+location.pathname,response_type:'token',scope:SCOPE,state:st,include_granted_scopes:'true'});
-  if(silent){p.set('prompt','none');sessionStorage.setItem('mb-silent',String(Date.now()))}
+  sessionStorage.setItem('mb-mode',silent?'s':'m');const em=A.get().email;if(silent){p.set('prompt','none');if(em)p.set('login_hint',em);sessionStorage.setItem('mb-silent',String(Date.now()))}else p.set('prompt','select_account')
   location.href='https://accounts.google.com/o/oauth2/v2/auth?'+p};
 // back from Google: the token arrives in the URL fragment, which is cleared right away
 const authReturn=()=>{const h=new URLSearchParams(location.hash.slice(1));if(!h.has('access_token')&&!h.has('error'))return;
   history.replaceState(null,'',location.pathname+location.search);
   if(h.get('state')!==sessionStorage.getItem('mb-st'))return;
   const a=A.get();
-  if(h.get('access_token')){A.set({...a,on:true,sc:SCOPE,t:h.get('access_token'),exp:Date.now()+((+h.get('expires_in')||3600)-60)*1000});sessionStorage.removeItem('mb-silent')}
+  if(h.get('access_token')){if(sessionStorage.getItem('mb-mode')!=='s')delete a.email;A.set({...a,on:true,sc:SCOPE,t:h.get('access_token'),exp:Date.now()+((+h.get('expires_in')||3600)-60)*1000});sessionStorage.removeItem('mb-silent')}
   else{A.set({...a,t:null});sessionStorage.setItem('mb-silent','fail');if(!/interaction_required|login_required|consent_required/.test(h.get('error')))setTimeout(()=>toast('Connexion à Google Drive annulée.'),300)}};
 const api=async(path,o={})=>{const t=token();if(!t)throw {auth:1};
   const r=await fetch(G+path,{...o,headers:{...(o.headers||{}),Authorization:'Bearer '+t}});
@@ -526,6 +526,7 @@ const sync=async()=>{
   if(!token())return setStat('auth');
   if(syncing){again=true;return}syncing=true;setStat('busy');
   try{
+    if(!A.get().email){try{const ab=await (await api('/drive/v3/about?fields=user(emailAddress)')).json();if(ab.user&&ab.user.emailAddress)A.set({...A.get(),email:ab.user.emailAddress})}catch(e){if(e&&e.auth)throw e}}
     const files=await listAll();const by=new Map(files.map(f=>[f.name,f.id]));
     let R={items:[],tomb:[]};const bid=by.get('book.json');
     if(bid){const d=await (await api('/drive/v3/files/'+bid+'?alt=media')).json();R={items:Array.isArray(d.items)?d.items:[],tomb:Array.isArray(d.tomb)?d.tomb:[]}}
@@ -551,7 +552,7 @@ const hm=t=>new Date(t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-dig
 const drawSync=()=>{const on=!!A.get().on;$('syBtn').dataset.s=on?stat:'off';
   const T={off:CLIENT_ID?'Connecte Google Drive pour retrouver ton book sur ton Mac et ton iPhone. Tes fiches et photos sont rangées dans le dossier « Mon book – géré par l’app, ne pas modifier » de ton Drive.':'La synchro sera disponible une fois la connexion Google configurée.',
     busy:'Synchronisation en cours…',
-    ok:'À jour'+(lastSync?` · dernière synchro à ${hm(lastSync)}`:'')+'.',
+    ok:'À jour'+(lastSync?` · dernière synchro à ${hm(lastSync)}`:'')+'.'+(A.get().email?` Compte : ${A.get().email}.`:''),
     offline:'Hors ligne. Tes modifications restent sur cet appareil et partiront au retour du réseau.',
     auth:'La connexion à Google a expiré. Reconnecte-toi pour reprendre la synchro.',
     err:'La synchro n’a pas abouti. Réessaie dans un moment.'};
@@ -580,7 +581,7 @@ $('imFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)import
 const UI={
   syBtn:openSet,syEmpty:openSet,setBack:closeSet,
   syGo:()=>{if(stat==='auth'||!A.get().on||!token())connect(false);else sync()},
-  syOff:()=>{const t=A.get().t;if(t)fetch('https://oauth2.googleapis.com/revoke?token='+encodeURIComponent(t),{method:'POST'}).catch(()=>{});A.set({});setStat('off');toast('Google Drive déconnecté. Tes fiches restent sur cet appareil.')},
+  syOff:()=>{const t=A.get().t;if(t)fetch('https://oauth2.googleapis.com/revoke?token='+encodeURIComponent(t),{method:'POST'}).catch(()=>{});A.set({});folderId=null;setStat('off');toast('Google Drive déconnecté. Tes fiches restent sur cet appareil.')},
   imBtn:()=>$('imFile').click(),
   exBtn:()=>exportFile().catch(()=>toast('L’export n’a pas abouti.'))};
 // ---- start ----
