@@ -789,8 +789,10 @@ const extNext=async()=>{if(!extQ.length||$('dlg').open)return;const d=extQ.shift
 addEventListener('message',e=>{if(e.source!==window||!e.data)return;
   if(e.data.type==='monbook-ping')window.postMessage({type:'monbook-ready'},location.origin);
   if(e.data.type==='monbook-add'&&e.data.item){extQ.push(e.data.item);extNext();clearInterval(extT);extT=setInterval(()=>{if(!extQ.length){clearInterval(extT);return}extNext()},600)}});
+addEventListener('hashchange',()=>{if(!location.hash.startsWith('#add='))return;try{const d=JSON.parse(decodeURIComponent(location.hash.slice(5)));window.postMessage({type:'monbook-add',item:d},location.origin)}catch(e){}history.replaceState(null,'',location.pathname+location.search)});
 // ---- start ----
 (async()=>{
+  if(location.hash.startsWith('#add=')){try{const d=JSON.parse(decodeURIComponent(location.hash.slice(5)));localStorage.setItem('mb-add',JSON.stringify([...JSON.parse(localStorage.getItem('mb-add')||'[]'),d]))}catch(e){}history.replaceState(null,'',location.pathname+location.search)}
   authReturn();
   try{items=(await kvGet('items'))||[];tomb=(await kvGet('tomb'))||[];ucats=(await kvGet('cats'))||[];defc=normDef(await kvGet('defc'));theme=normT(await kvGet('theme'))}catch(e){toast('Ce navigateur ne permet pas d’enregistrer tes fiches.')}
   await Promise.all([...new Set(items.filter(i=>i.img&&i.img.startsWith('h:')).map(i=>i.img.slice(2)))].map(async h=>{try{const b=await imgGet(h);if(b)URLS.set(h,URL.createObjectURL(b))}catch(e){}}));
@@ -801,6 +803,7 @@ addEventListener('message',e=>{if(e.source!==window||!e.data)return;
   const a=A.get(),tried=sessionStorage.getItem('mb-silent');
   if(CLIENT_ID&&a.on&&!token()&&navigator.onLine&&tried!=='fail'&&!(tried&&Date.now()-tried<60000)){connect(true);return}
   window.postMessage({type:'monbook-ready'},location.origin);
+  try{const q=JSON.parse(localStorage.getItem('mb-add')||'[]');localStorage.removeItem('mb-add');for(const d of q)window.postMessage({type:'monbook-add',item:d},location.origin)}catch(e){}
   sync();
 })();
 
