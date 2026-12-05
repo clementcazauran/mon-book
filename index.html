@@ -437,7 +437,12 @@ const pw_=()=>$('pg').clientWidth;
 const setTrack=(dx,anim)=>{const t=$('trk');t.style.transition=anim&&!RM.matches?`transform 420ms ${EASE}`:'none';t.style.transform=`translate3d(${-idx*pw_()+dx}px,0,0)`};
 let cfHold=false;const cfHide=()=>{clearTimeout(cft);if(!cfHold)cft=setTimeout(()=>$('cf').classList.remove('show'),matchMedia('(pointer:coarse)').matches?1800:900)};
 const showCf=j=>{const cf=$('cf');cf.innerHTML=`<b>${esc(catLbl(ORDER[j]))}</b><span>${ORDER.map((_,i)=>`<i class="${i===j?'on':''}" data-j="${i}"></i>`).join('')}</span>`;cf.classList.add('show');cfHide()};
-const goTo=(j,anim=true)=>{if(j<0||j>=ORDER.length){setTrack(0,true);return}const moved=j!==idx;idx=j;F.cat=ORDER[j];closePop();renderBar();setTrack(0,anim);if(moved)showCf(j)};
+// light tap under the finger: vibrate() where it exists (Android), otherwise the iOS 18 switch control, whose toggle the iPhone plays as a haptic tick
+const tick=(()=>{let lb=null;return()=>{try{if(navigator.vibrate&&!/iP(hone|ad|od)/.test(navigator.userAgent)){navigator.vibrate(8);return}
+  if(!lb){lb=document.createElement('label');lb.setAttribute('aria-hidden','true');lb.style.cssText='position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden;left:-9px;top:0';
+    const i=document.createElement('input');i.type='checkbox';i.setAttribute('switch','');i.tabIndex=-1;lb.appendChild(i);document.body.appendChild(lb)}
+  lb.click()}catch(e){}}})();
+const goTo=(j,anim=true)=>{if(j<0||j>=ORDER.length){setTrack(0,true);return}const moved=j!==idx;idx=j;F.cat=ORDER[j];closePop();renderBar();setTrack(0,anim);if(moved){showCf(j);if(matchMedia('(pointer:coarse)').matches)tick()}};
 const stepCat=d=>goTo(idx+d);
 // bubble = scrubber: the finger's position across the row of dots picks the category, instantly (no slide)
 {let on=false;const cf=$('cf');
@@ -479,7 +484,7 @@ const zStep=(dir,x,y)=>{// dir +1 = closer (bigger fiches), -1 = further
   if(m)zm=Math.max(0,Math.min(ZM.length-1,zm-dir));else zd=Math.max(0,Math.min(ZD.length-1,zd+dir));
   if((m?zm:zd)===before)return;
   const el=document.elementFromPoint(x,y);const c=el&&el.closest('.card');const pnl=el&&el.closest('.panel');const y0=c?c.getBoundingClientRect().top:0;
-  zApply();if(c&&pnl)pnl.scrollTop+=c.getBoundingClientRect().top-y0;
+  zApply();tick();if(c&&pnl)pnl.scrollTop+=c.getBoundingClientRect().top-y0;
   try{localStorage.setItem('mb-zm',zm);localStorage.setItem('mb-zd',zd)}catch(e){}};
 let pin=null;const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
 $('pg').addEventListener('touchstart',e=>{if(e.touches.length!==2)return;drag=null;setTrack(0,false);pin={d:dist(e.touches)}},{passive:true});
