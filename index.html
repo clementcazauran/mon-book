@@ -37,6 +37,7 @@ try{window._mbc=localStorage.getItem('mb-theme');window._mba=localStorage.getIte
    COLOUR #0A0A0A ground; #8C271E brick warms surfaces, selections and fine details; #FF8811 only on the add/save actions and focus ring
    TYPE Schibsted Grotesk for names (editorial grotesque), IBM Plex Sans for UI, IBM Plex Mono for prices and metadata (product-label feel)
    LAYOUT one toolbar (search, category, tags, colours, price, add) over the wall; phone: icon-only filters, floating + */
+body,.bar,.dd,.card.txt,dialog{transition:background-color .35s,border-color .35s}
 :root{color-scheme:dark;--bg:#0A0A0A;--sec:#8C271E;--acc:#FF8811;--sf:#160e0d;--sf2:#1e1210;--ln:#36201c;--ink:#f4efec;--mut:#a9958f;--mix:color-mix(in srgb,#8C271E 55%,#FF8811)}
 ::selection{background:var(--sec);color:#fff}
 *{box-sizing:border-box;min-width:0}
@@ -633,7 +634,16 @@ const drawSync=()=>{const on=!!A.get().on;$('syBtn').dataset.s=on?stat:'off';
 let setT;
 let catEd=null,catDel=null;
 let thApplied=null;
-const applyTheme=()=>{const k=theme.c+'|'+theme.a;if(thApplied!==k){thApplied=k;mbTheme(theme.c);mbAcc(theme.a);try{localStorage.setItem('mb-theme',theme.c);localStorage.setItem('mb-acc',theme.a)}catch(e){}}if($('set').open)drawTheme()};
+let thSaved=null;
+// while a colour filter is on, the app takes that colour: accent = the colour, background = black tinted with it
+const filterTheme=()=>{const k=[...F.cols].pop();if(!k)return null;const h=hex(k);
+  if(k==='noir')return {c:'#000000',a:'#f4efec'};
+  const p=v=>parseInt(h.slice(v,v+2),16),t=[p(1),p(3),p(5)].map(v=>Math.round(10+(v-10)*.14).toString(16).padStart(2,'0')).join('');
+  return {c:'#'+t,a:h}};
+const applyTheme=()=>{const ft=filterTheme(),c=ft?ft.c:theme.c,a=ft?ft.a:theme.a,k=c+'|'+a;
+  if(thApplied!==k){thApplied=k;window._mbc=c;window._mba=a;mbApply(c,a)}
+  const sk=theme.c+'|'+theme.a;if(thSaved!==sk){thSaved=sk;try{localStorage.setItem('mb-theme',theme.c);localStorage.setItem('mb-acc',theme.a)}catch(e){}}
+  if($('set').open)drawTheme()};
 const swatches=(list,cur,kind)=>{const known=list.some(t=>t[0]===cur);
   return list.map(([c,l])=>`<button type="button" class="tsw${c===cur?' on':''}" data-${kind}="${c}" style="background:${c}" aria-label="${l}" aria-pressed="${c===cur}" title="${l}"></button>`).join('')
     +`<label class="tsw tcu${known?'':' on'}" title="Autre couleur"${known?'':` style="background:${cur}"`}><input type="color" data-pick="${kind}" value="${cur}" aria-label="Choisir une autre couleur"></label>`};
