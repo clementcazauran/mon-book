@@ -19,7 +19,12 @@ window.mbTheme=c=>{const r=document.documentElement.style,m=document.querySelect
   const hx=a=>'#'+a.map(v=>Math.round(v).toString(16).padStart(2,'0')).join(''),mix=t=>hx(b.map((v,i)=>v+(ink[i]-v)*t));
   r.setProperty('--bg',c);r.setProperty('--sf',mix(.06));r.setProperty('--sf2',mix(.1));r.setProperty('--ln',mix(.18));
   r.setProperty('--ink',hx(ink));r.setProperty('--mut',mix(.62));r.setProperty('color-scheme',light?'light':'dark');if(m)m.content=c};
-try{mbTheme(localStorage.getItem('mb-theme'))}catch(e){}
+window.mbAcc=a=>{const r=document.documentElement.style,P=['--acc','--sec','--mix','--on-acc'];
+  if(!a||!/^#[0-9a-f]{6}$/i.test(a)||a.toLowerCase()==='#ff8811'){P.forEach(p=>r.removeProperty(p));return}
+  const b=[1,3,5].map(i=>parseInt(a.slice(i,i+2),16)),L=v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4};
+  const lum=.2126*L(b[0])+.7152*L(b[1])+.0722*L(b[2]),sec='#'+b.map(v=>Math.round(v*.55).toString(16).padStart(2,'0')).join('');
+  r.setProperty('--acc',a);r.setProperty('--sec',sec);r.setProperty('--mix',`color-mix(in srgb,${sec} 55%,${a})`);r.setProperty('--on-acc',lum>.3?'#0A0A0A':'#ffffff')};
+try{mbTheme(localStorage.getItem('mb-theme'));mbAcc(localStorage.getItem('mb-acc'))}catch(e){}
 </script>
 <title>Mon book</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -67,7 +72,7 @@ main{display:flex;flex-direction:column;height:100%;overflow:hidden}
 .search.open{width:min(420px,40vw);border-color:var(--mix);background:var(--sf2);cursor:text}
 .search.open input{opacity:1;transition-delay:.12s}
 .search input::-webkit-search-cancel-button{filter:invert(1)}
-.add{flex:none;background:var(--acc);color:#0A0A0A;border:0;border-radius:6px;height:42px;padding:0 16px;font-weight:500;white-space:nowrap}
+.add{flex:none;background:var(--acc);color:var(--on-acc,#0A0A0A);border:0;border-radius:6px;height:42px;padding:0 16px;font-weight:500;white-space:nowrap}
 .bar{position:relative}
 [hidden]{display:none!important}
 .dd{display:flex;align-items:center;gap:7px;height:42px;padding:0 12px 0 13px;border:1px solid var(--ln);background:var(--sf);border-radius:6px;white-space:nowrap;flex:none;max-width:200px}
@@ -147,7 +152,7 @@ dialog.out{transform:translateX(100%);transition:transform .3s cubic-bezier(.4,0
 .ib{width:42px;height:42px;display:grid;place-items:center;padding:0;background:none;border:1px solid var(--ln);border-radius:6px;color:var(--ink);transition:border-color .2s,color .2s,background .2s}
 .ib:hover{border-color:var(--mut)}
 .ib.dl:hover{color:#ff8a75;border-color:#ff8a7566}
-.ib.p{background:var(--acc);border-color:var(--acc);color:#0A0A0A}
+.ib.p{background:var(--acc);border-color:var(--acc);color:var(--on-acc,#0A0A0A)}
 .ib.p:hover{background:color-mix(in srgb,var(--acc) 85%,#fff)}
 #fBack{border-color:transparent}
 #fBack:hover{border-color:var(--ln)}
@@ -175,14 +180,15 @@ body.side main{margin-right:440px}
 .cl .cadd{margin-top:12px;justify-self:start}
 .th{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
 .tsw{width:40px;height:40px;border-radius:50%;border:1px solid color-mix(in srgb,var(--ink) 25%,transparent);padding:0;cursor:pointer;display:block;overflow:hidden}
-.tsw.on{outline:2px solid var(--acc);outline-offset:3px}
+.tsw.on{outline:2px solid var(--ink);outline-offset:3px}
+.thl{margin:14px 0 0;font-size:13px;color:var(--mut)}
 .tcu{background:conic-gradient(#e5484d,#f5d90a,#30a46c,#3e63dd,#8e4ec6,#e5484d)}
 .tcu input{opacity:0;width:100%;height:100%;border:0;padding:0;cursor:pointer}
 .cdef{display:grid;gap:4px;font-size:13px;color:var(--mut);margin-top:12px}
 .cdef select{background:var(--bg);border:1px solid var(--ln);border-radius:6px;padding:9px 10px;font-size:16px;color:var(--ink);width:100%}
 .fm .sw{padding:0;grid-template-columns:repeat(12,1fr);gap:6px}
 .btn{border:1px solid var(--ln);background:none;border-radius:6px;padding:9px 14px;min-height:42px}
-.btn.p{background:var(--acc);color:#0A0A0A;border-color:var(--acc);font-weight:600}
+.btn.p{background:var(--acc);color:var(--on-acc,#0A0A0A);border-color:var(--acc);font-weight:600}
 .btn.d{color:#ff8a75;border-color:#ff8a7544}
 .ft{font:600 26px/1.05 "Schibsted Grotesk",sans-serif;letter-spacing:-.025em;margin:0}
 .chg{position:absolute;left:12px;bottom:12px;background:#000b;color:#fff;border-radius:6px;padding:6px 10px;font-size:13px}
@@ -287,15 +293,18 @@ body.side main{margin-right:0}
     <p>Importe le fichier exporté depuis ton book Claude, ou garde une copie de tes fiches et de leurs photos.</p>
     <div class="acts"><button class="btn" id="imBtn">Importer un fichier</button><button class="btn" id="exBtn">Exporter une sauvegarde</button></div>
     <hr>
+    <h2>Couleurs</h2>
+    <p class="thl">Accentuation · boutons, sélection, filtres actifs</p>
+    <div id="thA" class="th"></div>
+    <p class="thl">Fond</p>
+    <div id="thL" class="th"></div>
+    <p>Orange et noir par défaut. Sur un fond clair, le texte passe en noir pour rester lisible.</p>
+    <hr>
     <h2>Catégories</h2>
     <label class="cdef">Catégorie par défaut<select id="defSel"></select></label>
     <p>Une nouvelle fiche va dans la catégorie affichée, ou dans celle-ci si tu es sur « Toutes les catégories ». Avec « Aucune », elle reste sans catégorie et n’apparaît que dans « Toutes les catégories ».</p>
     <p>Pour regrouper deux catégories, renomme l’une avec le nom de l’autre.</p>
     <div id="catL" class="cl"></div>
-    <hr>
-    <h2>Couleur de l’app</h2>
-    <p>Noir par défaut. Sur une couleur claire, le texte passe en noir pour rester lisible.</p>
-    <div id="thL" class="th"></div>
     <p id="instHint" hidden><br>Pour l’installer sur ton iPhone : dans Safari, touche Partager puis « Sur l’écran d’accueil ».</p>
   </div>
 </dialog>
@@ -307,8 +316,10 @@ const CATS=['Mode','Chaussures','Accessoires','Tech','Gadget','Maison & design',
 const COLS=[['rouge','#e5484d'],['orange','#f76b15'],['jaune','#f5d90a'],['vert','#30a46c'],['bleu','#3e63dd'],['violet','#8e4ec6'],['rose','#e93d82'],['marron','#7a4a2a'],['beige','#d9c3a0'],['noir','#0a0a0a'],['gris','#8b8d98'],['blanc','#f4f4f5']];
 const PR=['€','€€','€€€','€€€€'];
 const ORDER=[null,...CATS];
-const BASE_CATS=[...CATS];let ucats=[],defc={n:'',u:0},theme={c:'',u:0};
-const normT=d=>({c:d&&/^#[0-9a-f]{6}$/i.test(d.c||'')?String(d.c).toLowerCase():'',u:+(d&&d.u)||0});
+const BASE_CATS=[...CATS];let ucats=[],defc={n:'',u:0},theme={c:'',a:'',u:0};
+const hexOk=v=>/^#[0-9a-f]{6}$/i.test(v||'');
+const normT=d=>({c:d&&hexOk(d.c)?String(d.c).toLowerCase():'',a:d&&hexOk(d.a)?String(d.a).toLowerCase():'',u:+(d&&d.u)||0});
+const ACCENTS=[['#ff8811','Orange'],['#e5484d','Rouge'],['#e93d82','Rose'],['#8e4ec6','Violet'],['#3e63dd','Bleu'],['#0090ff','Azur'],['#12a594','Turquoise'],['#30a46c','Vert'],['#f5d90a','Jaune'],['#f4efec','Blanc']];
 const THEMES=[['#0a0a0a','Noir'],['#1c1c1e','Anthracite'],['#0f1a2e','Bleu nuit'],['#11201a','Vert forêt'],['#2a0f12','Bordeaux'],['#1f1226','Prune'],['#241a14','Brun'],['#f3eee6','Crème'],['#ffffff','Blanc']];
 const defCat=()=>defc.u&&!defc.n?'':CATS.includes(defc.n)?defc.n:CATS[0];
 const normDef=d=>d?{n:String(d.n||''),u:+d.u||0}:{n:'',u:0};
@@ -581,7 +592,7 @@ const sync=async()=>{
   try{
     if(!A.get().email){try{const ab=await (await api('/drive/v3/about?fields=user(emailAddress)')).json();if(ab.user&&ab.user.emailAddress)A.set({...A.get(),email:ab.user.emailAddress})}catch(e){if(e&&e.auth)throw e}}
     const files=await listAll();const by=new Map(files.map(f=>[f.name,f.id]));
-    let R={items:[],tomb:[],cats:[],def:{n:'',u:0},theme:{c:'',u:0}};const bid=by.get('book.json');
+    let R={items:[],tomb:[],cats:[],def:{n:'',u:0},theme:{c:'',a:'',u:0}};const bid=by.get('book.json');
     if(bid){const d=await (await api('/drive/v3/files/'+bid+'?alt=media')).json();R={items:Array.isArray(d.items)?d.items:[],tomb:Array.isArray(d.tomb)?d.tomb:[],cats:Array.isArray(d.cats)?d.cats:[],def:normDef(d.def),theme:normT(d.theme)}}
     // merge against the fiches as they are now (no await between merge and assignment, so no edit is lost)
     const M=mergeDocs({items,tomb,cats:ucats,def:defc,theme},R);
@@ -616,13 +627,16 @@ const drawSync=()=>{const on=!!A.get().on;$('syBtn').dataset.s=on?stat:'off';
 let setT;
 let catEd=null,catDel=null;
 let thApplied=null;
-const applyTheme=()=>{if(thApplied!==theme.c){thApplied=theme.c;mbTheme(theme.c);try{localStorage.setItem('mb-theme',theme.c)}catch(e){}}if($('set').open)drawTheme()};
-const drawTheme=()=>{const cur=theme.c||'#0a0a0a',known=THEMES.some(t=>t[0]===cur);
-  $('thL').innerHTML=THEMES.map(([c,l])=>`<button type="button" class="tsw${c===cur?' on':''}" data-th="${c}" style="background:${c}" aria-label="${l}" aria-pressed="${c===cur}" title="${l}"></button>`).join('')
-    +`<label class="tsw tcu${known?'':' on'}" title="Autre couleur"${known?'':` style="background:${cur}"`}><input type="color" id="thC" value="${cur}" aria-label="Choisir une autre couleur"></label>`};
-const setTheme=c=>{c=String(c||'').toLowerCase();theme={c:c==='#0a0a0a'?'':c,u:Date.now()};save();applyTheme();drawTheme()};
-$('thL').addEventListener('click',e=>{const b=e.target.closest('[data-th]');if(b)setTheme(b.dataset.th)});
-$('thL').addEventListener('change',e=>{if(e.target.id==='thC')setTheme(e.target.value)});
+const applyTheme=()=>{const k=theme.c+'|'+theme.a;if(thApplied!==k){thApplied=k;mbTheme(theme.c);mbAcc(theme.a);try{localStorage.setItem('mb-theme',theme.c);localStorage.setItem('mb-acc',theme.a)}catch(e){}}if($('set').open)drawTheme()};
+const swatches=(list,cur,kind)=>{const known=list.some(t=>t[0]===cur);
+  return list.map(([c,l])=>`<button type="button" class="tsw${c===cur?' on':''}" data-${kind}="${c}" style="background:${c}" aria-label="${l}" aria-pressed="${c===cur}" title="${l}"></button>`).join('')
+    +`<label class="tsw tcu${known?'':' on'}" title="Autre couleur"${known?'':` style="background:${cur}"`}><input type="color" data-pick="${kind}" value="${cur}" aria-label="Choisir une autre couleur"></label>`};
+const drawTheme=()=>{$('thA').innerHTML=swatches(ACCENTS,theme.a||'#ff8811','ta');$('thL').innerHTML=swatches(THEMES,theme.c||'#0a0a0a','th')};
+const setTheme=(kind,v)=>{v=String(v||'').toLowerCase();const t={...theme,u:Date.now()};
+  if(kind==='ta')t.a=v==='#ff8811'?'':v;else t.c=v==='#0a0a0a'?'':v;theme=t;save();applyTheme();drawTheme()};
+for(const id of ['thA','thL']){
+  $(id).addEventListener('click',e=>{const b=e.target.closest('[data-ta],[data-th]');if(b)setTheme(b.dataset.ta?'ta':'th',b.dataset.ta||b.dataset.th)});
+  $(id).addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.pick;if(k)setTheme(k,e.target.value)})}
 const drawDef=()=>{const sl=$('defSel');sl.innerHTML='<option value="">Aucune</option>'+CATS.map(c=>`<option>${esc(c)}</option>`).join('');sl.value=defCat()};
 $('defSel').onchange=()=>{defc={n:$('defSel').value,u:Date.now()};save();toast(defc.n?`Catégorie par défaut : « ${defc.n} »`:'Pas de catégorie par défaut')};
 const drawCats=force=>{drawDef();const L=$('catL');if(!force&&L.contains(document.activeElement)&&document.activeElement.tagName==='INPUT')return;
