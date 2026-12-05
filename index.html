@@ -241,6 +241,7 @@ body.side main{margin-right:0}
     <h2 class="ft" id="fTitle">Nouvelle fiche</h2>
     <label>Nom<input id="fName" required></label>
     <div class="row"><label>Marque ou artiste<input id="fBrand" list="brands"></label><label>Catégorie<select id="fCat"></select></label></div>
+    <label id="ncW" hidden>Nom de la nouvelle catégorie<input id="fNewCat" maxlength="40" placeholder="Ex. Voyage, Vélo, Cuisine"></label>
     <label>Tags<input id="fTags" placeholder="cuir, vintage, à trouver"></label>
     <div><div style="font-size:13px;color:var(--mut);margin-bottom:6px">Prix</div><div class="pr" id="fPr" style="padding:0"></div></div>
     <div><div style="font-size:13px;color:var(--mut);margin-bottom:6px">Couleurs <span id="fColNote"></span></div><div class="sw" id="fCol"></div></div>
@@ -268,6 +269,8 @@ const CATS=['Mode','Chaussures','Accessoires','Tech','Gadget','Maison & design',
 const COLS=[['rouge','#e5484d'],['orange','#f76b15'],['jaune','#f5d90a'],['vert','#30a46c'],['bleu','#3e63dd'],['violet','#8e4ec6'],['rose','#e93d82'],['marron','#7a4a2a'],['beige','#d9c3a0'],['noir','#0a0a0a'],['gris','#8b8d98'],['blanc','#f4f4f5']];
 const PR=['€','€€','€€€','€€€€'];
 const ORDER=[null,...CATS];
+const BASE_CATS=[...CATS];let ucats=[];
+const mergeCats=(a,b)=>{const m=new Map();for(const c of [...a,...b])if(c&&c.n&&(!m.has(c.n)||c.u<m.get(c.n).u))m.set(c.n,{n:String(c.n),u:+c.u||0});return [...m.values()].sort((x,y)=>x.u-y.u)};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // ---- storage: IndexedDB on this device (fiches + photos), no 5 MB cap like localStorage ----
@@ -285,7 +288,7 @@ const toBlob=d=>fetch(d).then(r=>r.blob());
 const hashOf=async b=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',await b.arrayBuffer()))].slice(0,12).map(x=>x.toString(16).padStart(2,'0')).join('');
 const storeImg=async b=>{const h=await hashOf(b);await imgPut(h,b);if(!URLS.has(h))URLS.set(h,URL.createObjectURL(b));return 'h:'+h};
 let warned=false;
-const save=()=>{Promise.all([kvSet('items',items),kvSet('tomb',tomb)]).catch(()=>{if(!warned){warned=true;toast('Impossible d’enregistrer sur cet appareil. Libère de la place puis réessaie.')}});schedule();return true};
+const save=()=>{Promise.all([kvSet('items',items),kvSet('tomb',tomb),kvSet('cats',ucats)]).catch(()=>{if(!warned){warned=true;toast('Impossible d’enregistrer sur cet appareil. Libère de la place puis réessaie.')}});schedule();return true};
 
 const F={cat:null,cols:new Set(),pr:new Set(),q:''};
 const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
@@ -295,8 +298,11 @@ const match=(it,skip)=>{
   if(skip!=='pr'&&F.pr.size&&!F.pr.has(it.price))return false;
   if(F.q){const h=norm([it.name,it.brand,it.cat,it.note,...it.tags].join(' '));if(!norm(F.q).split(/\s+/).every(w=>h.includes(w)))return false}
   return true};
+const syncCats=()=>{const u=[...new Set([...BASE_CATS,...ucats.map(c=>c.n),...items.map(i=>i.cat)].filter(Boolean))];
+  if(u.join('\n')!==CATS.join('\n')){CATS.splice(0,CATS.length,...u);ORDER.splice(0,ORDER.length,null,...u)}fillCatSel()};
+const fillCatSel=()=>{const sl=$('fCat');const v=sl.value;sl.innerHTML=CATS.map(c=>`<option>${esc(c)}</option>`).join('')+'<option value="__new">+ Nouvelle catégorie…</option>';if(v)sl.value=v};
 const render=()=>{
-  renderBar();
+  syncCats();renderBar();
   const card=it=>{const pr=it.price?`<b class="pc">${PR[it.price-1]}</b>`:'';
     const im=src(it);return `<div class="card ${im?'pic':'txt'}" data-id="${esc(it.id)}" role="button" tabindex="0" aria-label="${esc(it.name)}">${im?`<img src="${im}" alt="">`:''}<div class="cb"><div class="top"><div class="nm">${esc(it.name)}</div>${pr?`<div class="rt">${pr}</div>`:''}</div><div class="meta"><span>${esc(it.brand&&it.brand!==it.name?it.brand:it.cat)}</span>${safe(it.link)?`<a class="go" href="${esc(it.link)}" target="_blank" rel="noopener" aria-label="Ouvrir le site de ${esc(it.brand||it.name)}" title="Ouvrir le site"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>`:''}</div></div></div>`};
   const filt=F.cols.size||F.pr.size;
@@ -415,7 +421,7 @@ const analyse=async f=>{const im=await loadImg(f);const sc=Math.min(1,500/Math.m
   return {img:c.toDataURL('image/jpeg',.8),colors:rank(y.getImageData(0,0,64,64).data)}};
 // editor
 let cur=null,draft=null;
-$('fCat').innerHTML=CATS.map(c=>`<option>${esc(c)}</option>`).join('');
+$('fCat').onchange=()=>{const nw=$('fCat').value==='__new';$('ncW').hidden=!nw;if(nw){$('fNewCat').value='';$('fNewCat').focus()}};
 const drawEd=()=>{
   $('pz').innerHTML=draft.img?`<img src="${src(draft)}" alt=""><span class="chg">Changer la photo</span>`:'<p><b style="color:var(--ink);font-weight:500">Ajouter une photo</b><br>Les couleurs seront détectées automatiquement</p>';
   $('fPr').innerHTML=['Non précisé',...PR].map((p,i)=>`<button type="button" class="pill${draft.price===i?' on':''}" data-fp="${i}">${p}</button>`).join('');
@@ -424,7 +430,7 @@ const drawEd=()=>{
   $('fDel').hidden=!cur;$('fTitle').textContent=cur?'Modifier la fiche':'Nouvelle fiche';const sl=cur?'Enregistrer':'Ajouter la fiche';$('fSave').setAttribute('aria-label',sl);$('fSave').title=sl+' (Entrée)'};
 const safe=u=>/^https?:\/\//i.test(u||'');
 const open=(it)=>{cur=it||null;draft=it?{...it,colors:[...it.colors],tags:[...it.tags]}:{id:'n'+Date.now(),cat:F.cat||CATS[0],name:'',brand:'',price:0,tags:[],link:'',note:'',colors:[],img:''};
-  $('fName').value=draft.name;$('fBrand').value=draft.brand;$('fCat').value=draft.cat;$('fTags').value=draft.tags.join(', ');$('fLink').value=draft.link;$('fNote').value=draft.note;drawEd();snap=edState();asked=false;const d=$('dlg');d.classList.remove('out');clearTimeout(edT);d.scrollTop=0;if(!d.open){d.show();document.body.classList.add('side');requestAnimationFrame(()=>setTrack(0,false))}};
+  $('fName').value=draft.name;$('fBrand').value=draft.brand;fillCatSel();$('fCat').value=draft.cat;$('ncW').hidden=true;$('fNewCat').value='';$('fTags').value=draft.tags.join(', ');$('fLink').value=draft.link;$('fNote').value=draft.note;drawEd();snap=edState();asked=false;const d=$('dlg');d.classList.remove('out');clearTimeout(edT);d.scrollTop=0;if(!d.open){d.show();document.body.classList.add('side');requestAnimationFrame(()=>setTrack(0,false))}};
 const photo=async f=>{if(!f||!f.type.startsWith('image/'))return;try{const r=await analyse(f);draft.img=await storeImg(await toBlob(r.img));draft.colors=r.colors;if(!$('fName').value)$('fName').value=f.name.replace(/\.[^.]+$/,'').replace(/[-_]+/g,' ');drawEd()}catch(e){toast('Impossible de lire cette photo. Essaie un JPG ou un PNG.')}};
 let fileMode='bulk';
 $('pz').onclick=()=>{fileMode='edit';$('file').click()};
@@ -432,12 +438,15 @@ $('pz').ondragover=e=>{e.preventDefault()};
 $('pz').ondrop=e=>{e.preventDefault();e.stopPropagation();photo(e.dataTransfer.files[0])};
 $('fPr').onclick=e=>{const b=e.target.closest('[data-fp]');if(b){draft.price=+b.dataset.fp;drawEd()}};
 $('fCol').onclick=e=>{const b=e.target.closest('[data-fc]');if(!b)return;const k=b.dataset.fc;draft.colors=draft.colors.includes(k)?draft.colors.filter(c=>c!==k):[...draft.colors,k];drawEd()};
-$('form').onsubmit=e=>{e.preventDefault();Object.assign(draft,{name:$('fName').value.trim(),brand:$('fBrand').value.trim(),cat:$('fCat').value,tags:$('fTags').value.split(',').map(t=>t.trim().toLowerCase()).filter(Boolean),link:$('fLink').value.trim(),note:$('fNote').value.trim()});
+$('form').onsubmit=e=>{e.preventDefault();let cat=$('fCat').value;
+  if(cat==='__new'){const n=$('fNewCat').value.trim().replace(/\s+/g,' ');if(!n){$('fNewCat').focus();return}
+    cat=CATS.find(c=>norm(c)===norm(n))||n;if(!CATS.includes(cat))ucats=mergeCats(ucats,[{n:cat,u:Date.now()}])}
+  Object.assign(draft,{name:$('fName').value.trim(),brand:$('fBrand').value.trim(),cat,tags:$('fTags').value.split(',').map(t=>t.trim().toLowerCase()).filter(Boolean),link:$('fLink').value.trim(),note:$('fNote').value.trim()});
   if(!draft.name)return;draft.u=Date.now();const prev=JSON.stringify(items);const k=items.findIndex(i=>i.id===draft.id);if(k>=0)items[k]=draft;else items.unshift(draft);
   if(!save()){items=JSON.parse(prev);return}closeEd(true);render();toast(cur?'Fiche enregistrée':'Fiche ajoutée')};
 let edT;
 let snap='',asked=false;
-const edState=()=>JSON.stringify([$('fName').value,$('fBrand').value,$('fCat').value,$('fTags').value,$('fLink').value,$('fNote').value,draft&&draft.price,draft&&draft.colors,draft&&draft.img]);
+const edState=()=>JSON.stringify([$('fName').value,$('fBrand').value,$('fCat').value,$('fNewCat').value,$('fTags').value,$('fLink').value,$('fNote').value,draft&&draft.price,draft&&draft.colors,draft&&draft.img]);
 const closeEd=(force)=>{const d=$('dlg');if(!d.open)return;
   if(!force&&!asked&&edState()!==snap){asked=true;toast('Modifications non enregistrées. Ferme à nouveau pour les abandonner.',()=>$('form').requestSubmit(),'Enregistrer');return}
   asked=false;$('toast').style.display=$('tmsg').textContent.startsWith('Modifications')?'none':$('toast').style.display;const fin=()=>{d.close();d.classList.remove('out');document.body.classList.remove('side');setTrack(0,false)};if(RM.matches){fin();return}d.classList.add('out');clearTimeout(edT);edT=setTimeout(fin,300)};
@@ -515,7 +524,7 @@ const mergeDocs=(L,R)=>{const tm=new Map();for(const x of [...L.tomb,...R.tomb])
   const im=new Map();for(const it of [...L.items,...R.items]){if(!it||!it.id)continue;const o=im.get(it.id);if(!o||(it.u||0)>(o.u||0))im.set(it.id,it)}
   const lid=new Set(L.items.map(i=>i.id));
   const order=[...R.items.filter(i=>i&&!lid.has(i.id)).map(i=>i.id),...L.items.map(i=>i.id)];
-  return {items:[...new Set(order)].map(id=>im.get(id)).filter(it=>{const t=tm.get(it.id);return !t||(it.u||0)>t.u}),tomb:[...tm.values()]}};
+  return {items:[...new Set(order)].map(id=>im.get(id)).filter(it=>{const t=tm.get(it.id);return !t||(it.u||0)>t.u}),tomb:[...tm.values()],cats:mergeCats(L.cats||[],R.cats||[])}};
 const pool=async(list,n,fn)=>{let k=0;await Promise.all(Array.from({length:Math.min(n,list.length)},async()=>{while(k<list.length)await fn(list[k++])}))};
 let syncing=false,again=false,stat='off',lastSync=+localStorage.getItem('mb-last')||0,sT;
 const schedule=()=>{clearTimeout(sT);sT=setTimeout(sync,1500)};
@@ -528,12 +537,12 @@ const sync=async()=>{
   try{
     if(!A.get().email){try{const ab=await (await api('/drive/v3/about?fields=user(emailAddress)')).json();if(ab.user&&ab.user.emailAddress)A.set({...A.get(),email:ab.user.emailAddress})}catch(e){if(e&&e.auth)throw e}}
     const files=await listAll();const by=new Map(files.map(f=>[f.name,f.id]));
-    let R={items:[],tomb:[]};const bid=by.get('book.json');
-    if(bid){const d=await (await api('/drive/v3/files/'+bid+'?alt=media')).json();R={items:Array.isArray(d.items)?d.items:[],tomb:Array.isArray(d.tomb)?d.tomb:[]}}
+    let R={items:[],tomb:[],cats:[]};const bid=by.get('book.json');
+    if(bid){const d=await (await api('/drive/v3/files/'+bid+'?alt=media')).json();R={items:Array.isArray(d.items)?d.items:[],tomb:Array.isArray(d.tomb)?d.tomb:[],cats:Array.isArray(d.cats)?d.cats:[]}}
     // merge against the fiches as they are now (no await between merge and assignment, so no edit is lost)
-    const M=mergeDocs({items,tomb},R);
-    const localChanged=JSON.stringify(M)!==JSON.stringify({items,tomb});
-    if(localChanged){items=M.items;tomb=M.tomb;await Promise.all([kvSet('items',items),kvSet('tomb',tomb)]);render()}
+    const M=mergeDocs({items,tomb,cats:ucats},R);
+    const localChanged=JSON.stringify(M)!==JSON.stringify({items,tomb,cats:ucats});
+    if(localChanged){items=M.items;tomb=M.tomb;ucats=M.cats;await Promise.all([kvSet('items',items),kvSet('tomb',tomb),kvSet('cats',ucats)]);render()}
     const refs=[...new Set(M.items.filter(i=>i.img&&i.img.startsWith('h:')).map(i=>i.img.slice(2)))];
     // photos this device has but Drive doesn't
     await pool(refs.filter(h=>!by.has('photo-'+h+'.jpg')),3,async h=>{const b=await imgGet(h);if(b)await upload('photo-'+h+'.jpg',b)});
@@ -566,16 +575,20 @@ const closeSet=()=>{const d=$('set');if(!d.open)return;const fin=()=>{d.close();
 // ---- import / export (a JSON file with the photos inside) ----
 const blobToData=b=>new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=ko;r.readAsDataURL(b)});
 const importFile=async f=>{let d;try{d=JSON.parse(await f.text())}catch(e){toast('Ce fichier n’est pas une sauvegarde Mon book.');return}
-  const arr=Array.isArray(d)?d:d&&d.items;if(!Array.isArray(arr)){toast('Ce fichier n’est pas une sauvegarde Mon book.');return}
+  const arr=Array.isArray(d)?d:d&&Array.isArray(d.items)?d.items:d&&Array.isArray(d.tomb)?[]:null;if(!Array.isArray(arr)){toast('Ce fichier n’est pas une sauvegarde Mon book.');return}
   toast('Import en cours…');const now=Date.now();const inc=[];
   for(const it of arr){if(!it||!it.id||!it.name)continue;
-    const x={id:String(it.id),cat:CATS.includes(it.cat)?it.cat:CATS[0],name:String(it.name),brand:String(it.brand||''),price:[0,1,2,3,4].includes(+it.price)?+it.price:0,tags:Array.isArray(it.tags)?it.tags.map(String):[],link:String(it.link||''),note:String(it.note||''),colors:Array.isArray(it.colors)?it.colors.filter(c=>COLS.some(k=>k[0]===c)):[],img:'',u:+it.u||now};
+    const x={id:String(it.id),cat:String(it.cat||'').trim()||CATS[0],name:String(it.name),brand:String(it.brand||''),price:[0,1,2,3,4].includes(+it.price)?+it.price:0,tags:Array.isArray(it.tags)?it.tags.map(String):[],link:String(it.link||''),note:String(it.note||''),colors:Array.isArray(it.colors)?it.colors.filter(c=>COLS.some(k=>k[0]===c)):[],img:'',u:+it.u||now};
     if(typeof it.img==='string'&&it.img.startsWith('data:image/')){try{x.img=await storeImg(await toBlob(it.img))}catch(e){}}
     inc.push(x)}
-  const before=items.length;const M=mergeDocs({items,tomb},{items:inc,tomb:[]});items=M.items;tomb=M.tomb;save();render();
-  const n=items.length-before;toast(n>0?`${n} fiche${n>1?'s':''} importée${n>1?'s':''}`:'Ces fiches sont déjà dans ton book.')};
+  const tb=(d&&Array.isArray(d.tomb)?d.tomb:[]).filter(t=>t&&t.id&&+t.u).map(t=>({id:String(t.id),u:+t.u}));
+  const ic=(d&&Array.isArray(d.cats)?d.cats:[]).filter(c=>c&&c.n);
+  const was=new Map(items.map(i=>[i.id,i.u]));const M=mergeDocs({items,tomb,cats:ucats},{items:inc,tomb:tb,cats:ic});items=M.items;tomb=M.tomb;ucats=M.cats;save();render();
+  const now2=new Set(items.map(i=>i.id));let a=0,m=0,r=0;for(const i of items){if(!was.has(i.id))a++;else if(was.get(i.id)!==i.u)m++}for(const id of was.keys())if(!now2.has(id))r++;
+  const p=(n,w)=>`${n} fiche${n>1?'s':''} ${w}${n>1?'s':''}`;const out=[a&&p(a,'importée'),m&&p(m,'mise à jour').replace('mise à jours','mises à jour'),r&&p(r,'supprimée')].filter(Boolean);
+  toast(out.length?out.join(', '):'Ces fiches sont déjà dans ton book.')};
 const exportFile=async()=>{const out=[];for(const it of items){const x={...it};if(it.img&&it.img.startsWith('h:')){const b=await imgGet(it.img.slice(2));x.img=b?await blobToData(b):''}out.push(x)}
-  const blob=new Blob([JSON.stringify({app:'monbook',v:1,items:out})],{type:'application/json'});
+  const blob=new Blob([JSON.stringify({app:'monbook',v:1,items:out,cats:ucats})],{type:'application/json'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`mon-book-${new Date().toISOString().slice(0,10)}.json`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)};
 $('imFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)importFile(f)};
 const UI={
@@ -587,7 +600,7 @@ const UI={
 // ---- start ----
 (async()=>{
   authReturn();
-  try{items=(await kvGet('items'))||[];tomb=(await kvGet('tomb'))||[]}catch(e){toast('Ce navigateur ne permet pas d’enregistrer tes fiches.')}
+  try{items=(await kvGet('items'))||[];tomb=(await kvGet('tomb'))||[];ucats=(await kvGet('cats'))||[]}catch(e){toast('Ce navigateur ne permet pas d’enregistrer tes fiches.')}
   await Promise.all([...new Set(items.filter(i=>i.img&&i.img.startsWith('h:')).map(i=>i.img.slice(2)))].map(async h=>{try{const b=await imgGet(h);if(b)URLS.set(h,URL.createObjectURL(b))}catch(e){}}));
   render();drawSync();
   if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
