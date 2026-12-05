@@ -134,7 +134,10 @@ main{display:flex;flex-direction:column;height:100%;overflow:hidden;position:rel
 .cf i{width:6px;height:6px;border-radius:50%;background:var(--ln)}
 .cf.show{opacity:1;transform:translate(-50%,0) scale(1);pointer-events:auto;touch-action:none}
 .cf i{cursor:pointer}
-@media(pointer:coarse){.cf{padding:12px 20px}.cf span{gap:6px;padding:6px 0;margin:-6px 0}}
+@media(pointer:coarse){.cf{width:min(86vw,340px);flex-direction:column;align-items:stretch;gap:10px;padding:12px 16px 14px;text-align:center}
+.cf span{justify-content:space-between;gap:0;padding:8px 0;margin:-8px 0}
+.cf:before{content:'';position:absolute;inset:-12px -10px -28px}
+.cf i:not(.on){background:color-mix(in srgb,var(--mut) 60%,transparent)}}
 .cf i{transition:background .3s,width .3s}
 .cf i.on{background:var(--ink);width:14px;border-radius:3px}
 .none{color:var(--mut);padding:10px;margin:0;font-size:14px}
@@ -427,11 +430,12 @@ let cfHold=false;const cfHide=()=>{clearTimeout(cft);if(!cfHold)cft=setTimeout((
 const showCf=j=>{const cf=$('cf');cf.innerHTML=`<b>${esc(catLbl(ORDER[j]))}</b><span>${ORDER.map((_,i)=>`<i class="${i===j?'on':''}" data-j="${i}"></i>`).join('')}</span>`;cf.classList.add('show');cfHide()};
 const goTo=(j,anim=true)=>{if(j<0||j>=ORDER.length){setTrack(0,true);return}const moved=j!==idx;idx=j;F.cat=ORDER[j];closePop();renderBar();setTrack(0,anim);if(moved)showCf(j)};
 const stepCat=d=>goTo(idx+d);
-{let t=null;const cf=$('cf');
-  cf.addEventListener('touchstart',e=>{if(e.touches.length!==1)return;cfHold=true;clearTimeout(cft);t={x:e.touches[0].clientX,n:0,moved:false}},{passive:true});
-  cf.addEventListener('touchmove',e=>{if(!t)return;e.preventDefault();const dx=e.touches[0].clientX-t.x;if(Math.abs(dx)>6)t.moved=true;const n=Math.trunc(dx/30);
-    while(t.n!==n){const d=n>t.n?1:-1;t.n+=d;goTo(idx+d,false)}},{passive:false});
-  const end=e=>{if(t&&!t.moved){const j=e.target.dataset&&e.target.dataset.j;if(j!=null)goTo(+j)}t=null;cfHold=false;cfHide()};
+// bubble = scrubber: the finger's position across the row of dots picks the category, instantly (no slide)
+{let on=false;const cf=$('cf');
+  const pick=x=>{const r=cf.querySelector('span').getBoundingClientRect(),N=ORDER.length,j=Math.max(0,Math.min(N-1,Math.floor((x-r.left)/r.width*N)));if(j!==idx)goTo(j,false)};
+  cf.addEventListener('touchstart',e=>{if(e.touches.length!==1)return;on=true;cfHold=true;clearTimeout(cft);pick(e.touches[0].clientX)},{passive:true});
+  cf.addEventListener('touchmove',e=>{if(!on)return;e.preventDefault();pick(e.touches[0].clientX)},{passive:false});
+  const end=()=>{on=false;cfHold=false;cfHide()};
   cf.addEventListener('touchend',end);cf.addEventListener('touchcancel',end);
   cf.addEventListener('click',e=>{const j=e.target.dataset.j;if(j!=null){goTo(+j)}})}
 const resist=(dx)=>{const d=dx<0?1:-1;return (idx+d<0||idx+d>=ORDER.length)?dx*.25:dx};
