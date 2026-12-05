@@ -430,7 +430,7 @@ const stepCat=d=>goTo(idx+d);
 {let t=null;const cf=$('cf');
   cf.addEventListener('touchstart',e=>{if(e.touches.length!==1)return;cfHold=true;clearTimeout(cft);t={x:e.touches[0].clientX,n:0,moved:false}},{passive:true});
   cf.addEventListener('touchmove',e=>{if(!t)return;e.preventDefault();const dx=e.touches[0].clientX-t.x;if(Math.abs(dx)>6)t.moved=true;const n=Math.trunc(dx/30);
-    while(t.n!==n){const d=n>t.n?1:-1;t.n+=d;goTo(idx+d)}},{passive:false});
+    while(t.n!==n){const d=n>t.n?1:-1;t.n+=d;goTo(idx+d,false)}},{passive:false});
   const end=e=>{if(t&&!t.moved){const j=e.target.dataset&&e.target.dataset.j;if(j!=null)goTo(+j)}t=null;cfHold=false;cfHide()};
   cf.addEventListener('touchend',end);cf.addEventListener('touchcancel',end);
   cf.addEventListener('click',e=>{const j=e.target.dataset.j;if(j!=null){goTo(+j)}})}
