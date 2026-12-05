@@ -101,10 +101,12 @@ main{display:flex;flex-direction:column;height:100%;overflow:hidden;position:rel
 .co.on{background:var(--sf)}
 .co.on .dot{box-shadow:0 0 0 2px var(--sf2),0 0 0 4px var(--ink)}
 .co.off{opacity:.35}
-.spc{display:flex;gap:6px;padding:8px 4px 4px;border-top:1px solid var(--ln);margin-top:6px}
-.spc .pill{flex:1;display:flex;justify-content:center;gap:6px;color:var(--ink)}
-.spc .pill .n{opacity:.6}
-.spc .pill.off{opacity:.35}
+.spc{padding:6px 0 0;border-top:1px solid var(--ln);margin-top:6px}
+.nco{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border:0;background:none;border-radius:6px;color:var(--ink);text-align:left;font-size:13px}
+.nco .dot{width:22px;height:22px;flex:none;background:repeating-linear-gradient(135deg,transparent 0 4px,var(--ln) 4px 5px);border:1.5px dashed var(--mut)}
+.nco span:not(.n){flex:1;display:grid}.nco small{color:var(--mut);font-size:11.5px}
+.nco .n{color:var(--mut);font-size:12px}.nco:hover{background:var(--sf)}
+.nco.on{background:var(--sf)}.nco.on .dot{box-shadow:0 0 0 2px var(--sf2),0 0 0 4px var(--ink)}.nco.off{opacity:.35}
 .spl{font-size:13px;margin-left:6px}
 .spl+.spl{margin-left:4px}.spl+.spl:before{content:'· '}
 .eu{font-weight:600;min-width:42px}
@@ -359,11 +361,11 @@ let warned=false;
 const save=()=>{Promise.all([kvSet('items',items),kvSet('tomb',tomb),kvSet('cats',ucats),kvSet('defc',defc),kvSet('theme',theme)]).catch(()=>{if(!warned){warned=true;toast('Impossible d’enregistrer sur cet appareil. Libère de la place puis réessaie.')}});schedule();return true};
 
 const F={cat:null,cols:new Set(),pr:new Set(),q:''};
-const NOPH='_nophoto',NOCO='_nocol',SPEC=[[NOPH,'Sans photo',i=>!i.img],[NOCO,'Sans couleur',i=>!i.colors.length]];
+const NOCO='_nocol',SPEC=[[NOCO,'Sans couleur',i=>!i.img||!i.colors.length]];
 const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
 const match=(it,skip)=>{
   if(skip!=='cat'&&F.cat&&(F.cat===NOCAT?!!it.cat:it.cat!==F.cat))return false;
-  if(skip!=='cols'&&F.cols.size&&!(it.colors.some(c=>F.cols.has(c))||(F.cols.has(NOPH)&&!it.img)||(F.cols.has(NOCO)&&!it.colors.length)))return false;
+  if(skip!=='cols'&&F.cols.size&&!(it.colors.some(c=>F.cols.has(c))||(F.cols.has(NOCO)&&(!it.img||!it.colors.length))))return false;
   if(skip!=='pr'&&F.pr.size&&!F.pr.has(it.price))return false;
   if(F.q){const h=norm([it.name,it.brand,it.cat,it.note,...it.tags].join(' '));if(!norm(F.q).split(/\s+/).every(w=>h.includes(w)))return false}
   return true};
@@ -400,7 +402,7 @@ const renderPop=()=>{const L=$('popList');const sel={col:F.cols.size,pr:F.pr.siz
   if(pk==='cat'){const inCat=items.filter(i=>match(i,'cat'));
     L.innerHTML=[[null,'Toutes les catégories',inCat.length],...ORDER.slice(1).map(c=>[c,catLbl(c),inCat.filter(i=>c===NOCAT?!i.cat:i.cat===c).length])].map(([v,l,n])=>`<button class="opt${F.cat===v?' on':''}" data-cat="${esc(v??'')}" role="option"><span><i class="rd"></i>${esc(l)}</span><span class="n">${n}</span></button>`).join('');return}
   if(pk==='col'){const inCol=items.filter(i=>match(i,'cols'));const wi=items.filter(i=>i.img).length;
-    L.innerHTML=`<div class="cg">${COLS.map(([k,h])=>{const n=inCol.filter(i=>i.colors.includes(k)).length;return `<button class="co${F.cols.has(k)?' on':''}${n||F.cols.has(k)?'':' off'}" data-col="${k}" role="option" aria-label="${k}, ${n} fiche${n>1?'s':''}"><i class="dot" style="background:${h}"></i>${k}<span class="n">${n}</span></button>`}).join('')}</div><div class="spc">${SPEC.map(([k,l,f])=>{const n=inCol.filter(f).length;return `<button class="pill${F.cols.has(k)?' on':''}${n||F.cols.has(k)?'':' off'}" data-col="${k}" role="option">${l}<span class="n">${n}</span></button>`}).join('')}</div>`;return}
+    L.innerHTML=`<div class="cg">${COLS.map(([k,h])=>{const n=inCol.filter(i=>i.colors.includes(k)).length;return `<button class="co${F.cols.has(k)?' on':''}${n||F.cols.has(k)?'':' off'}" data-col="${k}" role="option" aria-label="${k}, ${n} fiche${n>1?'s':''}"><i class="dot" style="background:${h}"></i>${k}<span class="n">${n}</span></button>`}).join('')}</div><div class="spc">${SPEC.map(([k,l,f])=>{const n=inCol.filter(f).length;return `<button class="nco${F.cols.has(k)?' on':''}${n||F.cols.has(k)?'':' off'}" data-col="${k}" role="option" aria-label="${l}, ${n} fiche${n>1?'s':''}"><i class="dot"></i><span>${l}<small>Pas de photo ou rien de détecté</small></span><span class="n">${n}</span></button>`}).join('')}</div>`;return}
   if(pk==='pr'){const inPr=items.filter(i=>match(i,'pr'));
     L.innerHTML=PR.map((p,i)=>`<button class="opt${F.pr.has(i+1)?' on':''}" data-pr="${i+1}" role="option"><span><i class="ck"></i><b class="eu">${p}</b><span class="sub">${PRL[i]}</span></span><span class="n">${inPr.filter(x=>x.price===i+1).length}</span></button>`).join('');return}
 };
