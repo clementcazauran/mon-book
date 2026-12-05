@@ -79,6 +79,7 @@ main{display:flex;flex-direction:column;height:100%;overflow:hidden}
 .dd{display:flex;align-items:center;gap:7px;height:42px;padding:0 12px 0 13px;border:1px solid var(--ln);background:var(--sf);border-radius:6px;white-space:nowrap;flex:none;max-width:200px}
 .dd .lb{overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center}
 .dd svg{flex:none}
+#ddCol:not(.on) .lb{display:none}
 .dd .chev{opacity:.6;transition:transform .42s cubic-bezier(.22,1,.36,1)}
 .dd{transition:border-color .25s,background .25s,width .42s cubic-bezier(.22,1,.36,1),padding .42s cubic-bezier(.22,1,.36,1)}
 .dd:hover{border-color:var(--mut)}
