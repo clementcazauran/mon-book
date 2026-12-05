@@ -299,7 +299,7 @@ body.side main{margin-right:0}
     <div class="acts"><button class="btn p" id="syGo"></button><button class="btn" id="syOff">Déconnecter</button></div>
     <hr>
     <h2>Sauvegarde</h2>
-    <div class="acts"><button class="btn" id="imBtn">Importer</button><button class="btn" id="exBtn">Exporter</button></div>
+    <div class="acts"><button class="btn" id="imBtn">Importer</button><button class="btn" id="exBtn">Exporter</button><button class="btn" id="rcBtn">Recalculer les couleurs</button></div>
     <hr>
     <p class="thl" style="margin-top:4px">Accentuation</p>
     <div id="thA" class="th"></div>
@@ -691,6 +691,15 @@ const delCat=A=>{if(A==null)return;const now=Date.now(),gone=items.filter(i=>i.c
   ucats=mergeCats(ucats,[{n:A,u:now,o:m.o,del:1}]);if(defc.n===A)defc={n:'',u:0};const here=F.cat===A;catDel=null;save();render();if(here)goTo(0,false);drawCats(1);
   const k=gone.length;toast(k?`« ${A} » et ${k>1?`ses ${k} fiches supprimées`:'sa fiche supprimée'}`:`Catégorie « ${A} » supprimée`,()=>{const t=Date.now();
     tomb=tomb.filter(x=>!ids.has(x.id));items=[...gone.map(i=>({...i,u:t})),...items];ucats=mergeCats(ucats,[{n:A,u:t,o:m.o}]);save();render();drawCats(1)})};
+// re-run colour detection on every fiche photo (undoable)
+const blobOf=async it=>!it.img?null:it.img.startsWith('h:')?imgGet(it.img.slice(2)):toBlob(it.img);
+const recolor=async()=>{const b=$('rcBtn');if(b.disabled)return;b.disabled=true;const old=new Map();let n=0,k=0;const L=items.filter(i=>i.img);
+  const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d',{willReadFrequently:true});
+  for(const it of L){b.textContent=`Analyse… ${++k}/${L.length}`;try{const bl=await blobOf(it);if(!bl)continue;const bm=await createImageBitmap(bl);x.clearRect(0,0,64,64);x.drawImage(bm,0,0,64,64);bm.close&&bm.close();
+    const col=rank(x.getImageData(0,0,64,64).data);if(col.join()!==it.colors.join()){old.set(it.id,it.colors);it.colors=col;it.u=Date.now();n++}}catch(e){}}
+  b.disabled=false;b.textContent='Recalculer les couleurs';if(n){save();render()}
+  toast(n?`Couleurs mises à jour sur ${n} fiche${n>1?'s':''}`:'Couleurs déjà à jour',n?()=>{const t=Date.now();for(const it of items)if(old.has(it.id)){it.colors=old.get(it.id);it.u=t}save();render()}:null)};
+$('rcBtn').onclick=recolor;
 $('catL').addEventListener('input',catHint);
 $('catL').addEventListener('keydown',e=>{if(e.target.matches('[data-ci]')){if(e.key==='Enter'){e.preventDefault();catOk()}else if(e.key==='Escape'){e.stopPropagation();catEd=null;drawCats(1)}}});
 const openSet=()=>{catEd=null;drawCats(1);drawTheme();if($('dlg').open){closeEd();if($('dlg').open)return}const d=$('set');drawSync();$('instHint').hidden=!(/iP(hone|ad|od)/.test(navigator.userAgent)&&!navigator.standalone);d.classList.remove('out');clearTimeout(setT);if(!d.open){d.show();document.body.classList.add('side');requestAnimationFrame(()=>setTrack(0,false))}};
