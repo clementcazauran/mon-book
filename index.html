@@ -321,7 +321,7 @@ body.side main{margin-right:0}
     <h2>Tags automatiques</h2>
     <p>Déduits du nom et de la marque. Avec une clé Gemini gratuite (Google AI Studio), l’IA regarde aussi la photo.</p>
     <label class="cdef">Clé API Gemini · reste sur cet appareil<input id="aiKey" type="password" autocomplete="off" spellcheck="false" placeholder="AIza…"></label>
-    <div class="acts" style="margin-top:10px"><button class="btn" id="tgBtn">Taguer les nouvelles fiches</button></div>
+    <div class="acts" style="margin-top:10px"><button class="btn" id="tgBtn">Taguer les nouvelles fiches</button><button class="btn" id="tdBtn">Ranger les tags</button></div>
     <hr>
     <p class="thl" style="margin-top:4px">Accentuation</p>
     <div id="thA" class="th"></div>
@@ -780,6 +780,28 @@ const TAGR=[
 ].map(([t,r])=>[t,new RegExp(r,'i')]);
 const ruleTags=it=>{const h=' '+norm([it.name,it.brand,it.note,(it.link||'').replace(/[\/_.?=&-]+/g,' ')].join(' '))+' ';return TAGR.filter(([,r])=>r.test(h)).map(([t])=>t)};
 const mergeTags=(a,b,max=8)=>[...new Set([...a,...b].map(t=>String(t).trim().toLowerCase()).filter(Boolean))].slice(0,max);
+// one spelling per tag: French, with accents, singular; vague words dropped
+const TFIX={interieur:'intérieur',metal:'métal',ceramique:'céramique',geometrique:'géométrique',identite:'identité',retro:'rétro',decoratif:'décoratif',ete:'été',creation:'création',eclairage:'éclairage',electronique:'électronique',acetate:'acétate',numerique:'numérique',universite:'université',signaletique:'signalétique',canape:'canapé',allee:'allée',deco:'déco',elegant:'élégant',epure:'épuré',beton:'béton',fenetre:'fenêtre',decoration:'décoration',cafe:'café',edition:'édition','edition limitee':'édition limitée',ecologique:'écologique',etagere:'étagère',lumiere:'lumière',feminin:'féminin',masculin:'masculin',theatre:'théâtre',hotel:'hôtel',vegetal:'végétal',vegetation:'végétation',degrade:'dégradé',matiere:'matière',materiau:'matériau',ecran:'écran',velo:'vélo',telephone:'téléphone',synthetiseur:'synthétiseur',revetement:'revêtement',presentoir:'présentoir',senteur:'senteur',epice:'épicé',boise:'boisé',sucre:'sucré',fume:'fumé',dore:'doré',argente:'argenté',brode:'brodé',delave:'délavé',facade:'façade',systeme:'système',cosmetique:'cosmétique',ecriture:'écriture',electrique:'électrique',energie:'énergie',equipement:'équipement',etui:'étui',reception:'réception',elegance:'élégance',
+  object:'',objet:'',objects:'',product:'',produit:'',item:'',article:'',marque:'',brand:'',utile:'',design:'',divers:'',autre:'',photo:'',photographie:'',image:'',inspiration:'',style:'',
+  urban:'urbain',spiral:'spirale',wood:'bois',leather:'cuir',glass:'verre',minimalist:'minimaliste',modern:'moderne',luxury:'luxe',sport:'sport',outdoor:'outdoor',vintage:'vintage'};
+TFIX['jeu video']='jeu vidéo';
+const tKey=t=>norm(String(t).trim()).replace(/\s+/g,' ');
+// vocabulary of the book: key -> preferred spelling (accented and most used wins)
+const tVocab=()=>{const c=new Map();for(const it of items)for(const t of it.tags||[]){const k=tKey(t);if(!c.has(k))c.set(k,new Map());const m=c.get(k);m.set(t,(m.get(t)||0)+1)}
+  const v=new Map();for(const [k,m] of c){const best=[...m].sort((a,b)=>(/[^\x00-\x7f]/.test(b[0])-/[^\x00-\x7f]/.test(a[0]))||b[1]-a[1])[0][0];v.set(k,{t:best,n:[...m.values()].reduce((x,y)=>x+y,0)})}return v};
+const canon=(t,v)=>{let k=tKey(t);if(!k)return '';if(k in TFIX){const f=TFIX[k];return f}
+  // plural -> singular when the singular is known (couteaux -> couteau, bijoux -> bijou, sacs -> sac)
+  if(k.length>3&&/[sx]$/.test(k)){const s1=k.slice(0,-1);if(v&&v.has(s1)||s1 in TFIX)k=s1;else if(/aux$/.test(k)&&v&&v.has(k.slice(0,-3)+'al'))k=k.slice(0,-3)+'al'}
+  if(k in TFIX)return TFIX[k];
+  const w=v&&v.get(k);return w&&w.t!==undefined?(tKey(w.t)===k?w.t:k):String(t).trim().toLowerCase()};
+const tidyList=(tags,v,it)=>{const b=it&&it.brand?tKey(it.brand):'';const isCur=(tags||[]).some(t=>tKey(t)==='curiosity');const out=[];const seen=new Set();
+  for(const t of tags||[]){let c=canon(t,v);if(!c)continue;const k=tKey(c);if(k===b||k==='curiosity'||(isCur&&(k==='luxe'||k==='photo')))continue;if(seen.has(k))continue;seen.add(k);out.push(c)}return out};
+// the button: tidy every fiche at once (undoable)
+const tidyAll=()=>{const v=tVocab();// prefer the singular spelling also when only the plural was accented
+  const old=new Map();let n=0;const t0=Date.now();
+  for(const it of items){const nt=tidyList(it.tags,v,it);if(nt.join('|')!==(it.tags||[]).join('|')){old.set(it.id,it.tags);it.tags=nt;it.u=t0;n++}}
+  const before=v.size,after=tVocab().size;if(n){save();render()}
+  toast(n?`Tags rangés sur ${n} fiche${n>1?'s':''} · ${before} → ${after} tags différents`:'Les tags sont déjà rangés',n?()=>{const t=Date.now();for(const it of items)if(old.has(it.id)){it.tags=old.get(it.id);it.u=t}save();render()}:null)};
 // 2) Gemini on the photo, with the user's own free key (kept in this browser only, never synced)
 const AIK='mb-gemini-key';const aiKey=()=>{try{return localStorage.getItem(AIK)||''}catch(e){return ''}};
 try{localStorage.removeItem('mb-ai-key')}catch(e){}
@@ -790,7 +812,12 @@ const GMODELS=['gemini-flash-lite-latest','gemini-2.5-flash-lite','gemini-flash-
 const pause=ms=>new Promise(r=>setTimeout(r,ms));
 // several fiches in one request: the free quota counts requests, not images
 const aiBatch=async L=>{const key=aiKey();if(!key)return null;
-  const parts=[{text:`Fiches d'un moodboard d'inspiration. Pour chaque fiche numérotée ci-dessous, propose 3 à 6 tags courts en français, en minuscules, pour retrouver l'objet : type d'objet, matière, style, époque ou usage. Pas de couleur (déjà gérée), pas la marque, pas la catégorie, pas de tag déjà présent. Réponds avec une entrée par fiche, avec son numéro.`}];
+  // the book's own words, so new fiches reuse them instead of inventing synonyms
+  const v=tVocab();const voc=[...v.values()].filter(x=>x.n>=2&&canon(x.t,v)).sort((a,b)=>b.n-a.n).slice(0,150).map(x=>canon(x.t,v));
+  const parts=[{text:`Fiches d'un moodboard d'inspiration. Pour chaque fiche numérotée ci-dessous, propose 3 à 5 tags pour la retrouver en filtrant : type d'objet, matière, style, époque ou usage.
+Règles : en français (jamais d'anglais), en minuscules, avec les accents, au singulier, un ou deux mots. Pas de mot vague (objet, produit, design, marque, photo, style). Pas de couleur (déjà gérée), pas la marque, pas la catégorie, pas de tag déjà présent sur la fiche.
+Réutilise en priorité les tags déjà employés dans ce book quand ils conviennent, plutôt qu'un synonyme : ${voc.join(', ')||'(aucun)'}.
+Réponds avec une entrée par fiche, avec son numéro.`}];
   for(let j=0;j<L.length;j++){const{it,blob}=L[j];
     parts.push({text:`\nFiche ${j+1} — Nom : ${it.name||'—'} · Marque : ${it.brand||'—'} · Catégorie : ${it.cat||'—'} · Tags déjà présents : ${(it.tags||[]).join(', ')||'aucun'}`});
     if(blob){try{parts.push({inline_data:{mime_type:'image/jpeg',data:await small(blob)}})}catch(e){}}}
@@ -798,7 +825,7 @@ const aiBatch=async L=>{const key=aiKey();if(!key)return null;
   for(let tries=0;;tries++){
     const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GMODELS[gm]}:generateContent`,{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':key},body});
     if(r.ok){const m=await r.json();const t=(((m.candidates||[])[0]||{}).content||{}).parts;const txt=t&&t.map(p=>p.text||'').join('');const out=L.map(()=>null);if(!txt)return out;
-      try{for(const f of JSON.parse(txt).fiches||[]){const j=(+f.n)-1;if(j>=0&&j<L.length&&Array.isArray(f.tags))out[j]=f.tags.filter(x=>typeof x==='string'&&x.length<=30).map(x=>x.toLowerCase().trim()).slice(0,6)}}catch(e){}
+      try{for(const f of JSON.parse(txt).fiches||[]){const j=(+f.n)-1;if(j>=0&&j<L.length&&Array.isArray(f.tags))out[j]=tidyList(f.tags.filter(x=>typeof x==='string'&&x.length<=30),v,L[j].it).slice(0,5)}}catch(e){}
       return out}
     if(r.status===404&&gm<GMODELS.length-1){gm++;continue}
     let err={};try{err=(await r.json()).error||{}}catch(e){}const msg=JSON.stringify(err);
@@ -827,7 +854,7 @@ const tagAll=async()=>{const b=$('tgBtn');if(b.disabled)return;b.disabled=true;c
       done=Math.min(L.length,i+8);b.textContent=`Tags IA… ${done}/${L.length}`}}
   b.disabled=false;b.textContent='Taguer les nouvelles fiches';if(n){save();render()}
   toast(n?`Tags ajoutés sur ${n} fiche${n>1?'s':''}`:'Toutes les fiches sont déjà taguées',n?()=>{const t=Date.now();for(const it of items)if(old.has(it.id)){it.tags=old.get(it.id);delete it.ai;delete it.tg;it.u=t}save();render()}:null)};
-$('tgBtn').onclick=tagAll;
+$('tgBtn').onclick=tagAll;$('tdBtn').onclick=tidyAll;
 $('aiKey').value=aiKey();
 $('aiKey').addEventListener('change',e=>{const v=e.target.value.trim();try{v?localStorage.setItem(AIK,v):localStorage.removeItem(AIK)}catch(err){}aiWarned=false;toast(v?'Clé Gemini enregistrée sur cet appareil':'Clé Gemini retirée')});
 // re-run colour detection on every fiche photo (undoable)
