@@ -475,7 +475,7 @@ let tt;const toast=(m,undo,lbl='Annuler')=>{$('tmsg').textContent=m;$('tundo').t
 // ---- Google Drive sync ----
 // The book lives in the app's hidden Drive folder (appDataFolder): book.json for the fiches, one file per photo.
 // Sign-in uses Google's redirect flow, which also works from an iPhone home-screen app.
-const CLIENT_ID='';// Google Cloud OAuth client ID (type "Web application")
+const CLIENT_ID='865594547197-jut9t8e80l7usojrc43m74t6s0oq1bvs.apps.googleusercontent.com';// Google Cloud OAuth client ID (type "Web application")
 const SCOPE='https://www.googleapis.com/auth/drive.appdata';
 const G='https://www.googleapis.com';
 const A={get:()=>{try{return JSON.parse(localStorage.getItem('mb-auth'))||{}}catch(e){return {}}},set:v=>{try{localStorage.setItem('mb-auth',JSON.stringify(v))}catch(e){}}};
