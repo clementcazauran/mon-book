@@ -211,6 +211,7 @@ body.side main{margin-right:440px}
 .prl{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--mut)}
 .prl .pr{flex-wrap:nowrap;gap:4px}
 .prl .pill{padding:6px 9px}
+.psep{height:1px;background:var(--ln);margin:5px 6px}
 .seg{gap:0!important}.seg .pill{border-radius:0;margin-left:-1px}.seg .pill:first-child{border-radius:6px 0 0 6px;margin-left:0}.seg .pill:last-child{border-radius:0 6px 6px 0}
 .buyw{align-items:end}.buyw .prl{padding-bottom:7px}
 .amt{position:relative;display:block}.amt input{padding-right:28px}.amt i{position:absolute;right:11px;top:50%;transform:translateY(-50%);font-style:normal;color:var(--mut);pointer-events:none}
@@ -383,13 +384,14 @@ const storeImg=async b=>{const h=await hashOf(b);await imgPut(h,b);if(!URLS.has(
 let warned=false;
 const save=()=>{Promise.all([kvSet('items',items),kvSet('tomb',tomb),kvSet('cats',ucats),kvSet('defc',defc),kvSet('theme',theme)]).catch(()=>{if(!warned){warned=true;toast('Impossible d’enregistrer sur cet appareil. Libère de la place puis réessaie.')}});schedule();return true};
 
-const F={cat:null,cols:new Set(),pr:new Set(),q:''};
+const F={cat:null,cols:new Set(),pr:new Set(),ty:'',q:''};
 const NOCO='_nocol',SPEC=[[NOCO,'Sans couleur',i=>!i.img||!i.colors.length]];
 const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
 const match=(it,skip)=>{
   if(skip!=='cat'&&F.cat&&(F.cat===NOCAT?!!it.cat:it.cat!==F.cat))return false;
   if(skip!=='cols'&&F.cols.size&&!(it.colors.some(c=>F.cols.has(c))||(F.cols.has(NOCO)&&(!it.img||!it.colors.length))))return false;
   if(skip!=='pr'&&F.pr.size&&!F.pr.has(it.price))return false;
+  if(skip!=='pr'&&F.ty&&(F.ty==='buy')!==isBuy(it))return false;
   if(F.q){const h=norm([it.name,it.brand,it.cat,it.note,...it.tags].join(' '));if(!norm(F.q).split(/\s+/).every(w=>h.includes(w)))return false}
   return true};
 const syncCats=()=>{const u=[...new Set([...[...catMeta().values()].filter(c=>!c.del).sort((a,b)=>a.o-b.o).map(c=>c.n),...items.map(i=>i.cat)].filter(Boolean))];
@@ -401,7 +403,7 @@ const render=()=>{
   applyTheme();syncCats();renderBar();if($('set').open)drawCats();
   const card=(it,pc)=>{
     const im=src(it);return `<div class="card ${im?'pic':'txt'}" data-id="${esc(it.id)}" role="button" tabindex="0" aria-label="${esc(it.name)}">${im?`<img src="${esc(im)}" alt="">`:''}<div class="cb"><div class="ct"><div class="top"><div class="nm">${esc(it.name)}</div></div><div class="meta"><span>${esc(it.brand&&it.brand!==it.name?it.brand:pc?'':it.cat||'Sans catégorie')}</span></div></div>${safe(it.link)?`<a class="go" href="${esc(it.link)}" target="_blank" rel="noopener" aria-label="Ouvrir le site de ${esc(it.brand||it.name)}" title="Ouvrir le site"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>`:''}</div></div>`};
-  const filt=F.cols.size||F.pr.size;
+  const filt=F.cols.size||F.pr.size||F.ty;
   const empty=c=>!items.length?`<div class="empty">Ton book est vide sur cet appareil. Ajoute une fiche, ou connecte Google Drive pour retrouver celles de tes autres appareils.<br><button class="btn" id="addEmpty">Ajouter une fiche</button> <button class="btn" id="syEmpty">Connecter Google Drive</button></div>`
     :F.q?`<div class="empty">Rien ne correspond à « ${esc(F.q)} »${filt?' avec ces filtres':''}.<br><button class="btn" id="${filt?'clr':'clrQ'}">${filt?'Tout effacer':'Effacer la recherche'}</button></div>`
     :filt?`<div class="empty">Aucune fiche ne correspond à ces filtres.<br><button class="btn" id="clr">Effacer les filtres</button></div>`
@@ -418,16 +420,17 @@ const PRL=['moins de 50 €','50 à 150 €','150 à 500 €','plus de 500 €']
 const hex=k=>COLS.find(x=>x[0]===k)[1];
 const renderBar=()=>{$('ddCatL').textContent=F.cat?catLbl(F.cat):'Catégorie';$('ddCat').classList.toggle('on',!!F.cat);
   $('ddColL').innerHTML=F.cols.size?COLS.filter(c=>F.cols.has(c[0])).map(c=>`<i style="background:${c[1]}"></i>`).join('')+SPEC.filter(x=>F.cols.has(x[0])).map(x=>`<span class="spl">${x[1]}</span>`).join(''):'Couleurs';$('ddCol').classList.toggle('on',F.cols.size>0);
-  $('ddPrL').textContent=F.pr.size?[...F.pr].sort().map(i=>PR[i-1]).join(', '):'Prix';$('ddPr').classList.toggle('on',F.pr.size>0);
+  const tyL={buy:'Achats',insp:'Inspirations'}[F.ty];$('ddPrL').textContent=F.pr.size?[...F.pr].sort().map(i=>PR[i-1]).join(', '):tyL||'Prix';$('ddPr').classList.toggle('on',F.pr.size>0||!!F.ty);
   if(pk)renderPop()};
-const renderPop=()=>{const L=$('popList');const sel={col:F.cols.size,pr:F.pr.size}[pk]||0;
+const renderPop=()=>{const L=$('popList');const sel={col:F.cols.size,pr:F.pr.size+(F.ty?1:0)}[pk]||0;
   $('popClr').hidden=!sel;$('popHd').hidden=pk==='cat'||!sel;
   if(pk==='cat'){const inCat=items.filter(i=>match(i,'cat'));
     L.innerHTML=[[null,'Toutes les catégories',inCat.length],...ORDER.slice(1).map(c=>[c,catLbl(c),inCat.filter(i=>c===NOCAT?!i.cat:i.cat===c).length])].map(([v,l,n])=>`<button class="opt${F.cat===v?' on':''}" data-cat="${esc(v??'')}" role="option"><span><i class="rd"></i>${esc(l)}</span><span class="n">${n}</span></button>`).join('');return}
   if(pk==='col'){const inCol=items.filter(i=>match(i,'cols'));const wi=items.filter(i=>i.img).length;
     L.innerHTML=`<div class="cg">${COLS.map(([k,h])=>{const n=inCol.filter(i=>i.colors.includes(k)).length;return `<button class="co${F.cols.has(k)?' on':''}${n||F.cols.has(k)?'':' off'}" data-col="${k}" role="option" aria-label="${k}, ${n} fiche${n>1?'s':''}"><i class="dot" style="background:${h}"></i>${k}<span class="n">${n}</span></button>`}).join('')}</div><div class="spc">${SPEC.map(([k,l,f])=>{const n=inCol.filter(f).length;return `<button class="nco${F.cols.has(k)?' on':''}${n||F.cols.has(k)?'':' off'}" data-col="${k}" role="option" aria-label="${l}, ${n} fiche${n>1?'s':''}"><i class="dot"></i><span>${l}<small>Pas de photo ou rien de détecté</small></span><span class="n">${n}</span></button>`}).join('')}</div>`;return}
   if(pk==='pr'){const inPr=items.filter(i=>match(i,'pr'));
-    L.innerHTML=PR.map((p,i)=>`<button class="opt${F.pr.has(i+1)?' on':''}" data-pr="${i+1}" role="option"><span><i class="ck"></i><b class="eu">${p}</b><span class="sub">${PRL[i]}</span></span><span class="n">${inPr.filter(x=>x.price===i+1).length}</span></button>`).join('');return}
+    const nB=inPr.filter(isBuy).length;
+    L.innerHTML=[['buy','Achats',nB],['insp','Inspirations',inPr.length-nB]].map(([k,l,n])=>`<button class="opt${F.ty===k?' on':''}" data-ty="${k}" role="option"><span><i class="ck"></i>${l}</span><span class="n">${n}</span></button>`).join('')+'<div class="psep"></div>'+PR.map((p,i)=>`<button class="opt${F.pr.has(i+1)?' on':''}" data-pr="${i+1}" role="option"><span><i class="ck"></i><b class="eu">${p}</b><span class="sub">${PRL[i]}</span></span><span class="n">${inPr.filter(x=>x.price===i+1).length}</span></button>`).join('');return}
 };
 const placePop=()=>{if(!pk)return;const p=$('pop'),bt=$(IDS[pk]);p.classList.toggle('wide',pk==='col');const pw=pk==='col'?272:innerWidth>760?230:220;const br=p.parentElement.getBoundingClientRect();p.style.left=Math.max(12,Math.min(bt.getBoundingClientRect().left-br.left,br.width-pw-12))+'px'};
 let popT;
@@ -651,12 +654,13 @@ document.addEventListener('click',e=>{if(e.target.closest('a'))return;const cd=e
   if(d.dd){if(Date.now()-swiped<400)return;openPop(d.dd);return}
   if('cat' in d&&!b.closest('dialog')){goTo(ORDER.indexOf(d.cat||null));return}
   else if(d.col){F.cols.has(d.col)?F.cols.delete(d.col):F.cols.add(d.col)}
-  else if(d.pr){const p=+d.pr;F.pr.has(p)?F.pr.delete(p):F.pr.add(p)}
+  else if(d.pr){const p=+d.pr;F.pr.has(p)?F.pr.delete(p):F.pr.add(p);if(F.ty==='insp')F.ty=''}
+  else if(d.ty){F.ty=F.ty===d.ty?'':d.ty;if(F.ty==='insp')F.pr.clear()}
   else if(d.id){open(items.find(i=>i.id===d.id));return}
-  else if(b.id==='popClr'){({col:F.cols,pr:F.pr})[pk]?.clear()}
+  else if(b.id==='popClr'){({col:F.cols,pr:F.pr})[pk]?.clear();if(pk==='pr')F.ty=''}
   else if(b.id==='addEmpty'){open();return}
   else if(b.id==='clrQ'){F.q='';$('q').value=''}
-  else if(b.id==='clr'){F.cat=null;F.cols.clear();F.pr.clear();F.q='';$('q').value=''}
+  else if(b.id==='clr'){F.cat=null;F.cols.clear();F.pr.clear();F.ty='';F.q='';$('q').value=''}
   else return;render()});
 document.addEventListener('keydown',e=>{const cd=e.target.closest&&e.target.closest('.card[data-id]');if(cd&&(e.key==='Enter'||e.key===' ')){e.preventDefault();open(items.find(i=>i.id===cd.dataset.id))}});
 $('q').oninput=e=>{F.q=e.target.value.trim();render()};
