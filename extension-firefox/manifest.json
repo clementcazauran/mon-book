@@ -1,0 +1,61 @@
+{
+  "manifest_version": 3,
+  "name": "Mon book",
+  "version": "1.1",
+  "description": "Ajoute une image à Mon book d'un clic droit, ou en la glissant dans la petite zone qui apparaît.",
+  "permissions": [
+    "contextMenus",
+    "storage",
+    "unlimitedStorage",
+    "scripting",
+    "tabs"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "scripts": [
+      "background.js"
+    ]
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "exclude_matches": [
+        "https://clementcazauran.github.io/mon-book/*"
+      ],
+      "js": [
+        "meta.js",
+        "page.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://clementcazauran.github.io/mon-book/*"
+      ],
+      "js": [
+        "bridge.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "icons": {
+    "16": "icon-16.png",
+    "48": "icon-48.png",
+    "128": "icon-128.png"
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "mon-book@clementcazauran.github.io",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": {
+        "required": [
+          "none"
+        ]
+      }
+    }
+  }
+}
