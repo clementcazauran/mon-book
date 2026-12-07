@@ -115,7 +115,7 @@ main{display:flex;flex-direction:column;height:100%;overflow:hidden;position:rel
 .pop.in{opacity:1;transform:none}
 .pop.stag .opt,.pop.stag .co{animation:rise .42s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(var(--i)*22ms)}
 @keyframes rise{from{opacity:0;transform:translateY(-6px)}}
-.pophd{display:flex;gap:8px;align-items:center;justify-content:flex-end;padding:4px 4px 8px;position:sticky;top:-6px;background:var(--sf2);margin-top:-6px;padding-top:10px}
+.pophd{display:flex;gap:8px;align-items:center;justify-content:flex-end;position:sticky;bottom:-6px;background:var(--sf2);margin:4px 0 -6px;padding:8px 4px 10px;border-top:1px solid var(--ln)}
 .pophd input{flex:1;background:var(--bg);border:1px solid var(--ln);border-radius:6px;padding:8px 10px;font-size:16px;color:var(--ink)}
 .lnk{background:none;border:0;color:var(--mut);text-decoration:underline;padding:6px;font-size:13px}
 .opt{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;border:0;background:none;padding:10px;border-radius:6px;text-align:left;min-height:42px}
@@ -295,7 +295,7 @@ body.side main{margin-right:0}
     </div>
     <button class="ib sy" id="syBtn" data-s="off" aria-label="Réglages" title="Réglages"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg><i class="st"></i></button>
     <button class="add" id="addBtn" aria-label="Ajouter une fiche"><span aria-hidden="true">+</span><span class="t" aria-hidden="true">&nbsp;Ajouter</span></button>
-    <div class="pop" id="pop" hidden role="listbox"><div class="pophd" id="popHd"><button class="lnk" id="popClr">Effacer</button></div><div id="popList"></div></div>
+    <div class="pop" id="pop" hidden role="listbox"><div id="popList"></div><div class="pophd" id="popHd"><button class="lnk" id="popClr">Effacer</button></div></div>
   </div>
   <div class="pager" id="pg"><div class="track" id="trk"></div></div>
 </main>
