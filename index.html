@@ -520,8 +520,12 @@ let zAcc=0,zT;
 $('pg').addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();zAcc-=e.deltaY;clearTimeout(zT);zT=setTimeout(()=>zAcc=0,200);
   if(Math.abs(zAcc)>45){zStep(zAcc>0?1:-1,e.clientX,e.clientY);zAcc=0}},{passive:false});
 // wheel over Couleurs / Prix: open the palette and step through the choices one at a time, filtering live
-const cycle=(k,d)=>{const set=k==='col'?F.cols:F.pr;const pool=items.filter(i=>match(i,k==='col'?'cols':'pr'));
-  const opts=[null,...(k==='col'?COLS.map(c=>c[0]).filter(c=>pool.some(i=>i.colors.includes(c))):[1,2,3,4].filter(v=>pool.some(i=>i.price===v)))];
+const cycle=(k,d)=>{const pool=items.filter(i=>match(i,k==='col'?'cols':'pr'));
+  // Prix steps through: all, Inspirations, €, €€, €€€, €€€€ (one choice at a time)
+  if(k==='pr'){const opts=[null,...(pool.some(i=>!isBuy(i))?['insp']:[]),...[1,2,3,4].filter(v=>pool.some(i=>i.price===v))];
+    const curV=F.ty==='insp'?'insp':F.pr.size?[...F.pr][0]:null;const j=Math.max(0,opts.indexOf(curV))+d;if(j<0||j>=opts.length)return;
+    const v=opts[j];F.pr.clear();F.ty=v==='insp'?'insp':'';if(typeof v==='number')F.pr.add(v);if(pk!==k)openPop(k);render();return}
+  const set=F.cols;const opts=[null,...COLS.map(c=>c[0]).filter(c=>pool.some(i=>i.colors.includes(c)))];
   const curV=set.size?[...set][0]:null;let j=Math.max(0,opts.indexOf(curV))+d;if(j<0||j>=opts.length)return;
   set.clear();if(opts[j]!==null)set.add(opts[j]);if(pk!==k)openPop(k);render()};
 const wheelCycle=k=>{let lw=0;return e=>{e.preventDefault();const n=Date.now();if(n-lw<200)return;const v=Math.abs(e.deltaY)>Math.abs(e.deltaX)?e.deltaY:e.deltaX;if(Math.abs(v)<4)return;lw=n;cycle(k,Math.sign(v))}};
