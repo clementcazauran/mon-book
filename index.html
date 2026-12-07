@@ -88,6 +88,9 @@ main{display:flex;flex-direction:column;height:100%;overflow:hidden;position:rel
 .tri{display:flex}.tri i{width:9px;height:9px;border-radius:50%;margin-right:-3px;border:1.5px solid var(--sf)}.tri i:last-child{margin-right:0}
 .eu1{font:500 15px/1 "IBM Plex Mono",ui-monospace,monospace;width:16px;text-align:center}
 .dd.on .ic{display:none}
+#ddCat .cic{display:none}
+.tog.on .ic{display:block}
+.tog.on{border-color:var(--acc);background:var(--sec);color:#fff}.tog.on .ic{color:var(--acc)}.tog.on .ic path{fill:var(--acc)}
 .lb i{width:12px;height:12px;border-radius:50%;border:1.5px solid var(--sf2);margin-right:-3px}
 .lb i:last-child{margin-right:0}
 .dd.on{border-color:var(--mix);background:color-mix(in srgb,var(--sec) 34%,var(--sf))}
@@ -258,8 +261,9 @@ body.side main{margin-right:440px}
 .dd{padding:0;width:42px;justify-content:center;max-width:140px}
 .dd .lb,.dd .chev{display:none}
 .dd.on{width:auto;padding:0 11px}
-.dd.on .lb,#ddCat .lb{display:flex}
-#ddCat{width:auto;padding:0 11px}
+.dd.on .lb{display:flex}
+#ddCat .cic{display:block}#ddCat .lb,#ddCat.on .lb{display:none}#ddCat,#ddCat.on{width:42px;padding:0}
+.tog .lb,.tog.on .lb{display:none}.tog.on{width:42px;padding:0}
 .search.open{width:52vw}
 .pop{width:220px}
 .panel{padding:10px 16px calc(40px + env(safe-area-inset-bottom))}
@@ -289,9 +293,10 @@ body.side main{margin-right:0}
   <div class="bar">
     <div class="fl" id="fl">
     <label class="search" id="srch" title="Chercher" aria-label="Chercher"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="Chercher un nom, une marque, un tag…" autocomplete="off"></label>
-    <button class="dd" id="ddCat" data-dd="cat" aria-label="Catégorie" aria-haspopup="listbox" aria-expanded="false" title="Fais défiler pour changer de catégorie"><span class="lb" id="ddCatL">Catégorie</span><svg class="chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+    <button class="dd" id="ddCat" data-dd="cat" aria-label="Catégorie" aria-haspopup="listbox" aria-expanded="false" title="Fais défiler pour changer de catégorie"><svg class="ic cic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg><span class="lb" id="ddCatL">Catégorie</span><svg class="chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
     <button class="dd" id="ddCol" data-dd="col" aria-label="Couleurs" title="Fais défiler pour passer d'une couleur à l'autre" aria-haspopup="listbox" aria-expanded="false"><span class="ic tri" aria-hidden="true"><i style="background:#e5484d"></i><i style="background:#f5d90a"></i><i style="background:#3e63dd"></i></span><span class="lb" id="ddColL">Couleurs</span><svg class="chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
     <button class="dd" id="ddPr" data-dd="pr" aria-label="Prix" title="Fais défiler pour passer d'une gamme de prix à l'autre" aria-haspopup="listbox" aria-expanded="false"><span class="ic eu1" aria-hidden="true">€</span><span class="lb" id="ddPrL">Prix</span><svg class="chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+    <button class="dd tog" id="tgInsp" type="button" aria-pressed="false" title="Afficher seulement les inspirations"><svg class="ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.2h5c0-.9.4-1.7 1.1-2.2A6 6 0 0 0 12 3z"/></svg><span class="lb">Inspiration</span></button>
     </div>
     <button class="ib sy" id="syBtn" data-s="off" aria-label="Réglages" title="Réglages"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg><i class="st"></i></button>
     <button class="add" id="addBtn" aria-label="Ajouter une fiche"><span aria-hidden="true">+</span><span class="t" aria-hidden="true">&nbsp;Ajouter</span></button>
@@ -427,9 +432,10 @@ const PRL=['moins de 50 €','50 à 150 €','150 à 500 €','plus de 500 €']
 const hex=k=>COLS.find(x=>x[0]===k)[1];
 const renderBar=()=>{$('ddCatL').textContent=F.cat?catLbl(F.cat):'Catégorie';$('ddCat').classList.toggle('on',!!F.cat);
   $('ddColL').innerHTML=F.cols.size?COLS.filter(c=>F.cols.has(c[0])).map(c=>`<i style="background:${c[1]}"></i>`).join('')+SPEC.filter(x=>F.cols.has(x[0])).map(x=>`<span class="spl">${x[1]}</span>`).join(''):'Couleurs';$('ddCol').classList.toggle('on',F.cols.size>0);
-  const tyL={buy:'Achats',insp:'Inspirations'}[F.ty];$('ddPrL').textContent=F.pr.size?[...F.pr].sort().map(i=>PR[i-1]).join(', '):tyL||'Prix';$('ddPr').classList.toggle('on',F.pr.size>0||!!F.ty);
+  $('ddPrL').textContent=F.pr.size?[...F.pr].sort().map(i=>PR[i-1]).join(', '):F.ty==='buy'?'Achats':'Prix';$('ddPr').classList.toggle('on',F.pr.size>0||F.ty==='buy');
+  const ins=F.ty==='insp';$('tgInsp').classList.toggle('on',ins);$('tgInsp').setAttribute('aria-pressed',ins);
   if(pk)renderPop()};
-const renderPop=()=>{const L=$('popList');const sel={col:F.cols.size,pr:F.pr.size+(F.ty?1:0)}[pk]||0;
+const renderPop=()=>{const L=$('popList');const sel={col:F.cols.size,pr:F.pr.size+(F.ty==='buy'?1:0)}[pk]||0;
   $('popClr').hidden=!sel;$('popHd').hidden=pk==='cat'||!sel;
   if(pk==='cat'){const inCat=items.filter(i=>match(i,'cat'));
     L.innerHTML=[[null,'Toutes les catégories',inCat.length],...ORDER.slice(1).map(c=>[c,catLbl(c),inCat.filter(i=>c===NOCAT?!i.cat:i.cat===c).length])].map(([v,l,n])=>`<button class="opt${F.cat===v?' on':''}" data-cat="${esc(v??'')}" role="option"><span><i class="rd"></i>${esc(l)}</span><span class="n">${n}</span></button>`).join('');return}
@@ -437,7 +443,7 @@ const renderPop=()=>{const L=$('popList');const sel={col:F.cols.size,pr:F.pr.siz
     L.innerHTML=`<div class="cg">${COLS.map(([k,h])=>{const n=inCol.filter(i=>i.colors.includes(k)).length;return `<button class="co${F.cols.has(k)?' on':''}${n||F.cols.has(k)?'':' off'}" data-col="${k}" role="option" aria-label="${k}, ${n} fiche${n>1?'s':''}"><i class="dot" style="background:${h}"></i>${k}<span class="n">${n}</span></button>`}).join('')}</div><div class="spc">${SPEC.map(([k,l,f])=>{const n=inCol.filter(f).length;return `<button class="nco${F.cols.has(k)?' on':''}${n||F.cols.has(k)?'':' off'}" data-col="${k}" role="option" aria-label="${l}, ${n} fiche${n>1?'s':''}"><i class="dot"></i><span>${l}<small>Pas de photo ou rien de détecté</small></span><span class="n">${n}</span></button>`}).join('')}</div>`;return}
   if(pk==='pr'){const inPr=items.filter(i=>match(i,'pr'));
     const nB=inPr.filter(isBuy).length;
-    L.innerHTML=[['buy','Achats',nB],['insp','Inspirations',inPr.length-nB]].map(([k,l,n])=>`<button class="opt${F.ty===k?' on':''}" data-ty="${k}" role="option"><span><i class="rd"></i>${l}</span><span class="n">${n}</span></button>`).join('')+'<div class="psep"></div>'+PR.map((p,i)=>`<button class="opt${F.pr.has(i+1)?' on':''}" data-pr="${i+1}" role="option"><span><i class="ck"></i><b class="eu">${p}</b><span class="sub">${PRL[i]}</span></span><span class="n">${inPr.filter(x=>x.price===i+1).length}</span></button>`).join('');return}
+    L.innerHTML=[['buy','Tous les achats',nB]].map(([k,l,n])=>`<button class="opt${F.ty===k?' on':''}" data-ty="${k}" role="option"><span><i class="rd"></i>${l}</span><span class="n">${n}</span></button>`).join('')+'<div class="psep"></div>'+PR.map((p,i)=>`<button class="opt${F.pr.has(i+1)?' on':''}" data-pr="${i+1}" role="option"><span><i class="ck"></i><b class="eu">${p}</b><span class="sub">${PRL[i]}</span></span><span class="n">${inPr.filter(x=>x.price===i+1).length}</span></button>`).join('');return}
 };
 const placePop=()=>{if(!pk)return;const p=$('pop'),bt=$(IDS[pk]);p.classList.toggle('wide',pk==='col');const pw=pk==='col'?272:innerWidth>760?230:220;const br=p.parentElement.getBoundingClientRect();p.style.left=Math.max(12,Math.min(bt.getBoundingClientRect().left-br.left,br.width-pw-12))+'px'};
 let popT;
@@ -521,10 +527,10 @@ $('pg').addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();zAc
   if(Math.abs(zAcc)>45){zStep(zAcc>0?1:-1,e.clientX,e.clientY);zAcc=0}},{passive:false});
 // wheel over Couleurs / Prix: open the palette and step through the choices one at a time, filtering live
 const cycle=(k,d)=>{const pool=items.filter(i=>match(i,k==='col'?'cols':'pr'));
-  // Prix steps through: all, Inspirations, €, €€, €€€, €€€€ (one choice at a time)
-  if(k==='pr'){const opts=[null,...(pool.some(i=>!isBuy(i))?['insp']:[]),...[1,2,3,4].filter(v=>pool.some(i=>i.price===v))];
-    const curV=F.ty==='insp'?'insp':F.pr.size?[...F.pr][0]:null;const j=Math.max(0,opts.indexOf(curV))+d;if(j<0||j>=opts.length)return;
-    const v=opts[j];F.pr.clear();F.ty=v==='insp'?'insp':'';if(typeof v==='number')F.pr.add(v);if(pk!==k)openPop(k);render();return}
+  // Prix steps through: all, purchases, €, €€, €€€, €€€€ (one choice at a time)
+  if(k==='pr'){const opts=[null,...(pool.some(isBuy)?['buy']:[]),...[1,2,3,4].filter(v=>pool.some(i=>i.price===v))];
+    const curV=F.pr.size?[...F.pr][0]:F.ty==='buy'?'buy':null;const j=Math.max(0,opts.indexOf(curV))+d;if(j<0||j>=opts.length)return;
+    const v=opts[j];F.pr.clear();F.ty=v==='buy'?'buy':'';if(typeof v==='number')F.pr.add(v);if(pk!==k)openPop(k);render();return}
   const set=F.cols;const opts=[null,...COLS.map(c=>c[0]).filter(c=>pool.some(i=>i.colors.includes(c)))];
   const curV=set.size?[...set][0]:null;let j=Math.max(0,opts.indexOf(curV))+d;if(j<0||j>=opts.length)return;
   set.clear();if(opts[j]!==null)set.add(opts[j]);if(pk!==k)openPop(k);render()};
@@ -540,6 +546,7 @@ for(const [id,k] of [['ddCat','cat'],['ddCol','col'],['ddPr','pr']]){let t=null;
     while(t.n!==n){const d=n>t.n?1:-1;t.n+=d;k==='cat'?stepCat(d):cycle(k,d);swiped=Date.now()}},{passive:false});
   el.addEventListener('touchend',()=>{t=null},{passive:true});el.addEventListener('touchcancel',()=>{t=null},{passive:true})}
 $('ddPr').addEventListener('wheel',wheelCycle('pr'),{passive:false});
+$('tgInsp').onclick=()=>{if(F.ty==='insp')F.ty='';else{F.ty='insp';F.pr.clear()}closePop();render()};
 const popWheel={col:wheelCycle('col'),pr:wheelCycle('pr')};
 $('pop').addEventListener('wheel',e=>{if((pk==='col'||pk==='pr')&&$('pop').scrollHeight<=$('pop').clientHeight+1)popWheel[pk](e)},{passive:false});
 // search: a magnifier that opens and pushes the filters right
@@ -668,7 +675,7 @@ document.addEventListener('click',e=>{if(e.target.closest('a'))return;const cd=e
   else if(d.pr){const p=+d.pr;F.pr.has(p)?F.pr.delete(p):F.pr.add(p);if(F.ty==='insp')F.ty=''}
   else if(d.ty){F.ty=F.ty===d.ty?'':d.ty;if(F.ty==='insp')F.pr.clear()}
   else if(d.id){open(items.find(i=>i.id===d.id));return}
-  else if(b.id==='popClr'){({col:F.cols,pr:F.pr})[pk]?.clear();if(pk==='pr')F.ty=''}
+  else if(b.id==='popClr'){({col:F.cols,pr:F.pr})[pk]?.clear();if(pk==='pr'&&F.ty==='buy')F.ty=''}
   else if(b.id==='addEmpty'){open();return}
   else if(b.id==='clrQ'){F.q='';$('q').value=''}
   else if(b.id==='clr'){F.cat=null;F.cols.clear();F.pr.clear();F.ty='';F.q='';$('q').value=''}
