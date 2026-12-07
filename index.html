@@ -211,6 +211,9 @@ body.side main{margin-right:440px}
 .prl{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--mut)}
 .prl .pr{flex-wrap:nowrap;gap:4px}
 .prl .pill{padding:6px 9px}
+.seg{gap:0!important}.seg .pill{border-radius:0;margin-left:-1px}.seg .pill:first-child{border-radius:6px 0 0 6px;margin-left:0}.seg .pill:last-child{border-radius:0 6px 6px 0}
+.buyw{align-items:end}.buyw .prl{padding-bottom:7px}
+.amt{position:relative;display:block}.amt input{padding-right:28px}.amt i{position:absolute;right:11px;top:50%;transform:translateY(-50%);font-style:normal;color:var(--mut);pointer-events:none}
 .btn{border:1px solid var(--ln);background:none;border-radius:6px;padding:9px 14px;min-height:42px}
 .btn.p{background:var(--acc);color:var(--on-acc,#0A0A0A);border-color:var(--acc);font-weight:600}
 .btn.d{color:#ff8a75;border-color:#ff8a7544}
@@ -307,7 +310,8 @@ body.side main{margin-right:0}
     <div class="row"><label>Marque ou artiste<input id="fBrand" list="brands"></label><label>Catégorie<select id="fCat"></select></label></div>
     <label id="ncW" hidden>Nom de la nouvelle catégorie<input id="fNewCat" maxlength="40" placeholder="Ex. Voyage, Vélo, Cuisine"></label>
     <div class="row"><label>Tags<input id="fTags" placeholder="cuir, vintage"></label><label>Lien<input id="fLink" type="url" placeholder="https://"></label></div>
-    <div class="prl"><span>Prix</span><div class="pr" id="fPr" style="padding:0"></div></div>
+    <div class="prl"><span>Type</span><div class="pr seg" id="fBuy" style="padding:0" role="radiogroup" aria-label="Type de fiche"><button type="button" class="pill" data-fb="0" role="radio">Inspiration</button><button type="button" class="pill" data-fb="1" role="radio">Achat</button></div></div>
+    <div class="row buyw" id="fBuyW"><label>Prix<span class="amt"><input id="fAmt" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex. 129"><i>€</i></span></label><div class="prl"><div class="pr" id="fPr" style="padding:0" aria-label="Gamme de prix"></div></div></div>
     <div><div style="font-size:13px;color:var(--mut);margin-bottom:6px">Couleurs <span id="fColNote"></span></div><div class="sw" id="fCol"></div></div>
     <label>Note<textarea id="fNote"></textarea></label>
   </div>
@@ -344,6 +348,10 @@ body.side main{margin-right:0}
 const CATS=['Mode','Chaussures','Accessoires','Tech','Gadget','Maison & design','Parfum','Linge de maison','Art','Graphisme','Couleurs & textures','Univers de jeu'];
 const COLS=[['rouge','#e5484d'],['orange','#f76b15'],['jaune','#f5d90a'],['vert','#30a46c'],['bleu','#3e63dd'],['violet','#8e4ec6'],['rose','#e93d82'],['marron','#7a4a2a'],['beige','#d9c3a0'],['noir','#0a0a0a'],['gris','#8b8d98'],['blanc','#f4f4f5']];
 const PR=['€','€€','€€€','€€€€'];
+// purchase or plain inspiration: older fiches with a price count as purchases
+const isBuy=it=>it.buy!==undefined?!!it.buy:it.price>0;
+const amtOf=v=>{const n=parseFloat(String(v||'').replace(/\s/g,'').replace(/[^\d,.]/g,'').replace(',','.'));return n>0?Math.round(n*100)/100:0};
+const fmtAmt=n=>n>0?String(n).replace('.',','):'';
 const ORDER=[null,...CATS];
 const NOCAT='\u2205';const catLbl=c=>c===NOCAT?'Sans catégorie':c||'Toutes les catégories';
 const BASE_CATS=[...CATS];let ucats=[],defc={n:'',u:0},theme={c:'',a:'',u:0};
@@ -580,29 +588,34 @@ let cur=null,draft=null;
 $('fCat').onchange=()=>{const nw=$('fCat').value==='__new';$('ncW').hidden=!nw;if(nw){$('fNewCat').value='';$('fNewCat').focus()}};
 const drawEd=()=>{
   $('pz').innerHTML=draft.img?`<img src="${esc(src(draft))}" alt=""><span class="chg">Changer la photo</span>`:'<p><b style="color:var(--ink);font-weight:500">Ajouter une photo ou un GIF</b><br>Les couleurs seront détectées automatiquement</p>';
-  $('fPr').innerHTML=['Non précisé',...PR].map((p,i)=>`<button type="button" class="pill${draft.price===i?' on':''}" data-fp="${i}">${p}</button>`).join('');
+  const buy=!!draft.buy;$('fBuy').querySelectorAll('[data-fb]').forEach(b=>{const on=+b.dataset.fb===+buy;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)});
+  $('fBuyW').style.display=buy?'':'none';
+  $('fPr').innerHTML=PR.map((p,i)=>`<button type="button" class="pill${draft.price===i+1?' on':''}" data-fp="${i+1}" title="${['Moins de 50 €','50 à 150 €','150 à 500 €','Plus de 500 €'][i]}">${p}</button>`).join('');
   $('fCol').innerHTML=COLS.map(([k,h])=>`<button type="button" class="dot${draft.colors.includes(k)?' on':''}" style="background:${h}" data-fc="${k}" aria-label="${k}" title="${k}"></button>`).join('');
   $('fColNote').textContent=draft.img?'· détectées sur la photo':'';
   $('fDel').hidden=!cur;$('fTitle').textContent=cur?'Modifier la fiche':'Nouvelle fiche';const sl=cur?'Enregistrer':'Ajouter la fiche';$('fSave').setAttribute('aria-label',sl);$('fSave').title=sl+' (Entrée)'};
 const safe=u=>/^https?:\/\//i.test(u||'');
 const open=(it)=>{cur=it||null;draft=it?{...it,colors:[...it.colors],tags:[...it.tags]}:{id:'n'+Date.now(),cat:F.cat===NOCAT?'':F.cat||defCat(),name:'',brand:'',price:0,tags:[],link:'',note:'',colors:[],img:''};
-  $('fName').value=draft.name;$('fBrand').value=draft.brand;fillCatSel();$('fCat').value=draft.cat;$('ncW').hidden=true;$('fNewCat').value='';$('fTags').value=draft.tags.join(', ');$('fLink').value=draft.link;$('fNote').value=draft.note;drawEd();snap=edState();asked=false;closeSet(true);const d=$('dlg');d.classList.remove('out');clearTimeout(edT);d.scrollTop=0;if(!d.open){d.show();document.body.classList.add('side');requestAnimationFrame(()=>setTrack(0,false))}};
+  $('fName').value=draft.name;$('fBrand').value=draft.brand;fillCatSel();$('fCat').value=draft.cat;$('ncW').hidden=true;$('fNewCat').value='';$('fTags').value=draft.tags.join(', ');$('fLink').value=draft.link;$('fNote').value=draft.note;draft.buy=isBuy(draft)?1:0;$('fAmt').value=fmtAmt(draft.amt);drawEd();snap=edState();asked=false;closeSet(true);const d=$('dlg');d.classList.remove('out');clearTimeout(edT);d.scrollTop=0;if(!d.open){d.show();document.body.classList.add('side');requestAnimationFrame(()=>setTrack(0,false))}};
 const photo=async f=>{if(!f||!f.type.startsWith('image/'))return;try{const r=await analyse(f);draft.img=await storeImg(r.img);draft.colors=r.colors;delete draft.ai;if(!$('fName').value)$('fName').value=f.name.replace(/\.[^.]+$/,'').replace(/[-_]+/g,' ');drawEd();if(!extBusy)suggestTags()}catch(e){toast('Impossible de lire cette photo. Essaie un JPG, un PNG ou un GIF.')}};
 let fileMode='bulk';
 $('pz').onclick=()=>{fileMode='edit';$('file').click()};
 $('pz').ondragover=e=>{e.preventDefault()};
 $('pz').ondrop=e=>{e.preventDefault();e.stopPropagation();onDrop(e,'edit')};
-$('fPr').onclick=e=>{const b=e.target.closest('[data-fp]');if(b){draft.price=+b.dataset.fp;drawEd()}};
+$('fPr').onclick=e=>{const b=e.target.closest('[data-fp]');if(!b)return;const v=+b.dataset.fp;draft.price=draft.price===v?0:v;if(tierOf(amtOf($('fAmt').value))!==draft.price)$('fAmt').value='';drawEd()};
+$('fBuy').onclick=e=>{const b=e.target.closest('[data-fb]');if(b){draft.buy=+b.dataset.fb;drawEd()}};
+$('fAmt').addEventListener('input',()=>{const t=tierOf(amtOf($('fAmt').value));if(t&&t!==draft.price){draft.price=t;drawEd()}});
 $('fCol').onclick=e=>{const b=e.target.closest('[data-fc]');if(!b)return;const k=b.dataset.fc;draft.colors=draft.colors.includes(k)?draft.colors.filter(c=>c!==k):[...draft.colors,k];drawEd()};
 $('form').onsubmit=e=>{e.preventDefault();let cat=$('fCat').value;
   if(cat==='__new'){const n=$('fNewCat').value.trim().replace(/\s+/g,' ');if(!n){$('fNewCat').focus();return}
     cat=CATS.find(c=>norm(c)===norm(n))||n;if(!CATS.includes(cat))ucats=mergeCats(ucats,[{n:cat,u:Date.now()}])}
   Object.assign(draft,{name:$('fName').value.trim(),brand:$('fBrand').value.trim(),cat,tags:$('fTags').value.split(',').map(t=>t.trim().toLowerCase()).filter(Boolean),link:$('fLink').value.trim(),note:$('fNote').value.trim()});
+  if(draft.buy){const a=amtOf($('fAmt').value);if(a){draft.amt=a;draft.price=tierOf(a)}else delete draft.amt}else{draft.price=0;delete draft.amt}
   if(!draft.name)return;draft.u=Date.now();const prev=JSON.stringify(items);const k=items.findIndex(i=>i.id===draft.id);if(k>=0)items[k]=draft;else items.unshift(draft);
   if(!save()){items=JSON.parse(prev);return}closeEd(true);render();toast(cur?'Fiche enregistrée':'Fiche ajoutée')};
 let edT;
 let snap='',asked=false;
-const edState=()=>JSON.stringify([$('fName').value,$('fBrand').value,$('fCat').value,$('fNewCat').value,$('fTags').value,$('fLink').value,$('fNote').value,draft&&draft.price,draft&&draft.colors,draft&&draft.img]);
+const edState=()=>JSON.stringify([$('fName').value,$('fBrand').value,$('fCat').value,$('fNewCat').value,$('fTags').value,$('fLink').value,$('fNote').value,draft&&draft.price,draft&&draft.buy,$('fAmt').value,draft&&draft.colors,draft&&draft.img]);
 const closeEd=(force,swap)=>{const d=$('dlg');if(!d.open)return;
   if(!force&&!asked&&edState()!==snap){asked=true;toast('Modifications non enregistrées. Ferme à nouveau pour les abandonner.',()=>$('form').requestSubmit(),'Enregistrer');return}
   asked=false;$('toast').style.display=$('tmsg').textContent.startsWith('Modifications')?'none':$('toast').style.display;if(swap){clearTimeout(edT);d.close();d.classList.remove('out');return}const fin=()=>{d.close();d.classList.remove('out');document.body.classList.remove('side');setTrack(0,false)};if(RM.matches){fin();return}d.classList.add('out');clearTimeout(edT);edT=setTimeout(fin,300)};
@@ -914,7 +927,7 @@ const importFile=async f=>{let d;try{d=JSON.parse(await f.text())}catch(e){toast
   const arr=Array.isArray(d)?d:d&&Array.isArray(d.items)?d.items:d&&Array.isArray(d.tomb)?[]:null;if(!Array.isArray(arr)){toast('Ce fichier n’est pas une sauvegarde Mon book.');return}
   toast('Import en cours…');const now=Date.now();const inc=[];
   for(const it of arr){if(!it||!it.id||!it.name)continue;
-    const x={id:String(it.id),cat:String(it.cat||'').trim(),name:String(it.name),brand:String(it.brand||''),price:[0,1,2,3,4].includes(+it.price)?+it.price:0,tags:Array.isArray(it.tags)?it.tags.map(String):[],link:String(it.link||''),note:String(it.note||''),colors:Array.isArray(it.colors)?it.colors.filter(c=>COLS.some(k=>k[0]===c)):[],img:'',u:+it.u||now};
+    const x={id:String(it.id),cat:String(it.cat||'').trim(),name:String(it.name),brand:String(it.brand||''),price:[0,1,2,3,4].includes(+it.price)?+it.price:0,...(it.buy!==undefined?{buy:it.buy?1:0}:{}),...(+it.amt>0?{amt:+it.amt}:{}),tags:Array.isArray(it.tags)?it.tags.map(String):[],link:String(it.link||''),note:String(it.note||''),colors:Array.isArray(it.colors)?it.colors.filter(c=>COLS.some(k=>k[0]===c)):[],img:'',u:+it.u||now};
     if(typeof it.img==='string'&&it.img.startsWith('data:image/')){try{x.img=await storeImg(await toBlob(it.img))}catch(e){}}
     inc.push(x)}
   const tb=(d&&Array.isArray(d.tomb)?d.tomb:[]).filter(t=>t&&t.id&&+t.u).map(t=>({id:String(t.id),u:+t.u}));
@@ -940,7 +953,7 @@ const extNext=async()=>{if(!extQ.length||$('dlg').open)return;const d=extQ.shift
   try{if(typeof d.img==='string'&&d.img.startsWith('data:image/')){const b=await toBlob(d.img);await photo(new File([b],'',{type:b.type}))}
     else if(/^https?:/i.test(d.img||'')){const f=await fromUrl(d.img);if(f)await photo(f);else{draft.img=d.img;draft.colors=[];drawEd()}}}catch(e){}
   if(d.name)$('fName').value=String(d.name).slice(0,120);if(d.brand)$('fBrand').value=String(d.brand).slice(0,60);
-  if(/^https?:/i.test(d.link||''))$('fLink').value=d.link;const t=tierOf(+d.price);if(t){draft.price=t;drawEd()}
+  if(/^https?:/i.test(d.link||''))$('fLink').value=d.link;const a=amtOf(d.price);if(a){draft.buy=1;draft.amt=a;draft.price=tierOf(a);$('fAmt').value=fmtAmt(a);drawEd()}
   extBusy=false;suggestTags();
   window.postMessage({type:'monbook-added'},location.origin)};
 addEventListener('message',e=>{if(e.source!==window||!e.data)return;
