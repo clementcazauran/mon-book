@@ -128,17 +128,18 @@ main{display:flex;flex-direction:column;height:100%;overflow:hidden;position:rel
 .opt.on .ck::after{content:'';width:8px;height:4px;border:2px solid #fff;border-top:0;border-right:0;transform:translateY(-1px) rotate(-45deg)}
 .rd{width:16px;height:16px;border:1.5px solid var(--mut);border-radius:50%;flex:none}
 .opt.on .rd{border:5px solid var(--sec)}
-.cf{position:fixed;left:50%;top:calc(var(--barh,70px) + 14px);transform:translate(-50%,-8px) scale(.96);opacity:0;pointer-events:none;transition:opacity .25s,transform .35s cubic-bezier(.22,1,.36,1);background:var(--sf2);border:1px solid var(--sec);border-radius:6px;padding:8px 16px;display:flex;gap:10px;align-items:center;z-index:7;white-space:nowrap}
-.cf b{font-weight:500}
-.cf span{display:flex;gap:4px}
+.cf{position:fixed;left:50%;top:calc(var(--barh,70px) + 14px);transform:translate(-50%,-8px) scale(.96);opacity:0;pointer-events:none;transition:opacity .25s,transform .35s cubic-bezier(.22,1,.36,1);background:var(--sf2);border:1px solid var(--sec);border-radius:6px;padding:11px 16px 13px;display:flex;flex-direction:column;align-items:stretch;gap:9px;width:300px;text-align:center;z-index:7;white-space:nowrap}
+.cf b{font-weight:500;overflow:hidden;text-overflow:ellipsis}
+.cf span{display:flex;justify-content:space-between;align-items:center}
 .cf i{width:6px;height:6px;border-radius:50%;background:var(--ln)}
 .cf.show{opacity:1;transform:translate(-50%,0) scale(1);pointer-events:auto;touch-action:none}
 .cf i{cursor:pointer}
-@media(pointer:coarse){.cf{width:min(86vw,340px);flex-direction:column;align-items:stretch;gap:10px;padding:12px 16px 14px;text-align:center}
+@media(pointer:coarse){.cf{width:min(86vw,340px);gap:10px;padding:12px 16px 14px}
 .cf span{justify-content:space-between;gap:0;padding:8px 0;margin:-8px 0}
 .cf:before{content:'';position:absolute;inset:-12px -10px -28px}
-.cf i:not(.on){background:color-mix(in srgb,var(--mut) 60%,transparent)}}
+}
 .cf i{transition:background .3s,width .3s}
+.cf i:not(.on){background:color-mix(in srgb,var(--mut) 60%,transparent)}
 .cf i.on{background:var(--ink);width:14px;border-radius:3px}
 .none{color:var(--mut);padding:10px;margin:0;font-size:14px}
 .pager{flex:1;overflow:hidden;position:relative;touch-action:pan-y}
