@@ -214,7 +214,7 @@ body.side main{margin-right:440px}
 .prl .pill{padding:6px 9px}
 .psep{height:1px;background:var(--ln);margin:5px 6px}
 .seg{gap:0!important}.seg .pill{border-radius:0;margin-left:-1px}.seg .pill:first-child{border-radius:6px 0 0 6px;margin-left:0}.seg .pill:last-child{border-radius:0 6px 6px 0}
-.buyw{align-items:end}.buyw .prl{padding-bottom:7px}
+.buyw{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-end}.buyw .amtl{flex:0 0 132px}.buyw .prl{padding-bottom:7px}.buyw .pr{flex-wrap:wrap}
 .amt{position:relative;display:block}.amt input{padding-right:28px}.amt i{position:absolute;right:11px;top:50%;transform:translateY(-50%);font-style:normal;color:var(--mut);pointer-events:none}
 .btn{border:1px solid var(--ln);background:none;border-radius:6px;padding:9px 14px;min-height:42px}
 .btn.p{background:var(--acc);color:var(--on-acc,#0A0A0A);border-color:var(--acc);font-weight:600}
@@ -313,7 +313,7 @@ body.side main{margin-right:0}
     <label id="ncW" hidden>Nom de la nouvelle catégorie<input id="fNewCat" maxlength="40" placeholder="Ex. Voyage, Vélo, Cuisine"></label>
     <div class="row"><label>Tags<input id="fTags" placeholder="cuir, vintage"></label><label>Lien<input id="fLink" type="url" placeholder="https://"></label></div>
     <div class="prl"><span>Type</span><div class="pr seg" id="fBuy" style="padding:0" role="radiogroup" aria-label="Type de fiche"><button type="button" class="pill" data-fb="0" role="radio">Inspiration</button><button type="button" class="pill" data-fb="1" role="radio">Achat</button></div></div>
-    <div class="row buyw" id="fBuyW"><label>Prix<span class="amt"><input id="fAmt" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex. 129"><i>€</i></span></label><div class="prl"><div class="pr" id="fPr" style="padding:0" aria-label="Gamme de prix"></div></div></div>
+    <div class="buyw" id="fBuyW"><label class="amtl">Prix<span class="amt"><input id="fAmt" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex. 129"><i>€</i></span></label><div class="prl"><div class="pr" id="fPr" style="padding:0" aria-label="Gamme de prix"></div></div></div>
     <div><div style="font-size:13px;color:var(--mut);margin-bottom:6px">Couleurs <span id="fColNote"></span></div><div class="sw" id="fCol"></div></div>
     <label>Note<textarea id="fNote"></textarea></label>
   </div>
@@ -594,7 +594,7 @@ const drawEd=()=>{
   $('pz').innerHTML=draft.img?`<img src="${esc(src(draft))}" alt=""><span class="chg">Changer la photo</span>`:'<p><b style="color:var(--ink);font-weight:500">Ajouter une photo ou un GIF</b><br>Les couleurs seront détectées automatiquement</p>';
   const buy=!!draft.buy;$('fBuy').querySelectorAll('[data-fb]').forEach(b=>{const on=+b.dataset.fb===+buy;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)});
   $('fBuyW').style.display=buy?'':'none';
-  $('fPr').innerHTML=PR.map((p,i)=>`<button type="button" class="pill${draft.price===i+1?' on':''}" data-fp="${i+1}" title="${['Moins de 50 €','50 à 150 €','150 à 500 €','Plus de 500 €'][i]}">${p}</button>`).join('');
+  $('fPr').innerHTML=['Sans prix',...PR].map((p,i)=>`<button type="button" class="pill${draft.price===i?' on':''}" data-fp="${i}" title="${['Prix pas encore connu','Moins de 50 €','50 à 150 €','150 à 500 €','Plus de 500 €'][i]}">${p}</button>`).join('');
   $('fCol').innerHTML=COLS.map(([k,h])=>`<button type="button" class="dot${draft.colors.includes(k)?' on':''}" style="background:${h}" data-fc="${k}" aria-label="${k}" title="${k}"></button>`).join('');
   $('fColNote').textContent=draft.img?'· détectées sur la photo':'';
   $('fDel').hidden=!cur;$('fTitle').textContent=cur?'Modifier la fiche':'Nouvelle fiche';const sl=cur?'Enregistrer':'Ajouter la fiche';$('fSave').setAttribute('aria-label',sl);$('fSave').title=sl+' (Entrée)'};
@@ -606,9 +606,9 @@ let fileMode='bulk';
 $('pz').onclick=()=>{fileMode='edit';$('file').click()};
 $('pz').ondragover=e=>{e.preventDefault()};
 $('pz').ondrop=e=>{e.preventDefault();e.stopPropagation();onDrop(e,'edit')};
-$('fPr').onclick=e=>{const b=e.target.closest('[data-fp]');if(!b)return;const v=+b.dataset.fp;draft.price=draft.price===v?0:v;if(tierOf(amtOf($('fAmt').value))!==draft.price)$('fAmt').value='';drawEd()};
+$('fPr').onclick=e=>{const b=e.target.closest('[data-fp]');if(!b)return;draft.price=+b.dataset.fp;if(tierOf(amtOf($('fAmt').value))!==draft.price)$('fAmt').value='';drawEd()};
 $('fBuy').onclick=e=>{const b=e.target.closest('[data-fb]');if(b){draft.buy=+b.dataset.fb;drawEd()}};
-$('fAmt').addEventListener('input',()=>{const t=tierOf(amtOf($('fAmt').value));if(t&&t!==draft.price){draft.price=t;drawEd()}});
+$('fAmt').addEventListener('input',()=>{const t=tierOf(amtOf($('fAmt').value));if(t!==draft.price&&(t||!$('fAmt').value.trim())){draft.price=t;drawEd()}});
 $('fCol').onclick=e=>{const b=e.target.closest('[data-fc]');if(!b)return;const k=b.dataset.fc;draft.colors=draft.colors.includes(k)?draft.colors.filter(c=>c!==k):[...draft.colors,k];drawEd()};
 $('form').onsubmit=e=>{e.preventDefault();let cat=$('fCat').value;
   if(cat==='__new'){const n=$('fNewCat').value.trim().replace(/\s+/g,' ');if(!n){$('fNewCat').focus();return}
