@@ -332,7 +332,9 @@ body.side main{margin-right:0}
     <label class="cdef">Clé API Gemini · reste sur cet appareil<input id="aiKey" type="password" autocomplete="off" spellcheck="false" placeholder="AIza…"></label>
     <div class="acts" style="margin-top:10px"><button class="btn" id="tgBtn">Taguer les nouvelles fiches</button><button class="btn" id="tdBtn">Ranger les tags</button></div>
     <hr>
-    <p class="thl" style="margin-top:4px">Accentuation</p>
+    <p class="thl" style="margin-top:4px">Ordre des fiches</p>
+    <div class="pr seg" id="ordSel" style="padding:0;margin-bottom:14px" role="radiogroup" aria-label="Ordre des fiches"><button type="button" class="pill" data-ord="shuf" role="radio">Aléatoire à chaque ouverture</button><button type="button" class="pill" data-ord="new" role="radio">Récentes d’abord</button></div>
+    <p class="thl">Accentuation</p>
     <div id="thA" class="th"></div>
     <p class="thl">Fond</p>
     <div id="thL" class="th"></div>
@@ -385,6 +387,10 @@ const storeImg=async b=>{const h=await hashOf(b);await imgPut(h,b);if(!URLS.has(
 let warned=false;
 const save=()=>{Promise.all([kvSet('items',items),kvSet('tomb',tomb),kvSet('cats',ucats),kvSet('defc',defc),kvSet('theme',theme)]).catch(()=>{if(!warned){warned=true;toast('Impossible d’enregistrer sur cet appareil. Libère de la place puis réessaie.')}});schedule();return true};
 
+// order of the wall: shuffled once per opening (stable while the app stays open), fiches added meanwhile on top
+const T0=Date.now(),RANK=new Map();
+const ordMode=()=>{try{return localStorage.getItem('mb-order')||'shuf'}catch(e){return 'shuf'}};
+const rankOf=it=>{let r=RANK.get(it.id);if(r===undefined){const m=String(it.id).match(/^n(\d{13})/);r=m&&+m[1]>=T0?-m[1]:Math.random();RANK.set(it.id,r)}return r};
 const F={cat:null,cols:new Set(),pr:new Set(),ty:'',q:''};
 const NOCO='_nocol',SPEC=[[NOCO,'Sans couleur',i=>!i.img||!i.colors.length]];
 const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
@@ -409,7 +415,7 @@ const render=()=>{
     :F.q?`<div class="empty">Rien ne correspond à « ${esc(F.q)} »${filt?' avec ces filtres':''}.<br><button class="btn" id="${filt?'clr':'clrQ'}">${filt?'Tout effacer':'Effacer la recherche'}</button></div>`
     :filt?`<div class="empty">Aucune fiche ne correspond à ces filtres.<br><button class="btn" id="clr">Effacer les filtres</button></div>`
     :`<div class="empty">Aucune fiche dans cette catégorie pour l’instant.<br><button class="btn" id="addEmpty">Ajouter une fiche</button></div>`;
-  const base=items.filter(i=>match(i,'cat'));
+  const base=items.filter(i=>match(i,'cat'));if(ordMode()==='shuf')base.sort((a,b)=>rankOf(a)-rankOf(b));
   $('trk').innerHTML=ORDER.map((c,k)=>{const l=!c?base:c===NOCAT?base.filter(i=>!i.cat):base.filter(i=>i.cat===c);return `<section class="panel" data-k="${k}" aria-label="${esc(catLbl(c))}"><div class="wall">${l.length?l.map(it=>card(it,c)).join(''):empty(c)}</div></section>`}).join('');
   setTrack(0,false);
   $('brands').innerHTML=[...new Set(items.map(i=>i.brand).filter(Boolean))].sort().map(b=>`<option value="${esc(b)}">`).join('');
@@ -910,7 +916,9 @@ const tagAll=async()=>{const b=$('tgBtn');if(b.disabled)return;b.disabled=true;c
       done=Math.min(L.length,i+8);b.textContent=`Tags IA… ${done}/${L.length}`}}
   b.disabled=false;b.textContent='Taguer les nouvelles fiches';if(n){save();render()}
   toast(n?`Tags ajoutés sur ${n} fiche${n>1?'s':''}`:'Toutes les fiches sont déjà taguées',n?()=>{const t=Date.now();for(const it of items)if(old.has(it.id)){it.tags=old.get(it.id);delete it.ai;delete it.tg;it.u=t}save();render()}:null)};
-$('tgBtn').onclick=tagAll;$('tdBtn').onclick=tidyAll;
+$('tgBtn').onclick=tagAll;
+const drawOrd=()=>{const m=ordMode();$('ordSel').querySelectorAll('[data-ord]').forEach(b=>{const on=b.dataset.ord===m;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)})};drawOrd();
+$('ordSel').onclick=e=>{const b=e.target.closest('[data-ord]');if(!b)return;try{localStorage.setItem('mb-order',b.dataset.ord)}catch(err){}RANK.clear();drawOrd();render()};$('tdBtn').onclick=tidyAll;
 $('aiKey').value=aiKey();
 $('aiKey').addEventListener('change',e=>{const v=e.target.value.trim();try{v?localStorage.setItem(AIK,v):localStorage.removeItem(AIK)}catch(err){}aiWarned=false;toast(v?'Clé Gemini enregistrée sur cet appareil':'Clé Gemini retirée')});
 // re-run colour detection on every fiche photo (undoable)
