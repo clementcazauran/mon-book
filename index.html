@@ -261,10 +261,10 @@ body.side main{margin-right:440px}
 .fav img{position:absolute;inset:6px;width:20px;height:20px;opacity:0;transition:opacity .2s}
 .fav img.ok{opacity:1}.fav img.big{inset:0;width:32px;height:32px;object-fit:cover}
 .fav:has(img.ok){color:transparent;background:#fff}
-.lr{transition:transform .22s cubic-bezier(.22,1,.36,1);background:var(--bg)}
-.lr.drag{transition:none;position:relative;z-index:2;background:var(--sf2);box-shadow:0 10px 24px #0007;border-radius:6px}
-.lr .grip{width:30px;cursor:grab;touch-action:none;color:var(--mut)}
-.lr.drag .grip{cursor:grabbing}
+[data-sr]{transition:transform .22s cubic-bezier(.22,1,.36,1);background:var(--bg)}
+[data-sr].drag{transition:none;position:relative;z-index:2;background:var(--sf2);box-shadow:0 10px 24px #0007;border-radius:6px}
+.grip.ib{flex:none;width:30px;cursor:grab;touch-action:none;color:var(--mut);border-color:transparent}
+.drag .grip{cursor:grabbing}
 .lt{min-width:0;display:grid}
 .ln{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lu{font:400 12px/1.4 "IBM Plex Mono",ui-monospace,monospace;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -856,9 +856,9 @@ const drawDef=()=>{const sl=$('defSel');sl.innerHTML='<option value="">Aucune</o
 $('defSel').onchange=()=>{defc={n:$('defSel').value,u:Date.now()};save();toast(defc.n?`Catégorie par défaut : « ${defc.n} »`:'Pas de catégorie par défaut')};
 const drawCats=force=>{drawDef();const L=$('catL');if(!force&&L.contains(document.activeElement)&&document.activeElement.tagName==='INPUT')return;
   const row=c=>{const n=items.filter(i=>i.cat===c).length;
-    if(catDel===c)return `<div class="cr"><p class="ask">Supprimer « ${esc(c)} » et ${n>1?`ses ${n} fiches`:'sa fiche'} sur tous tes appareils ?</p><button class="btn dang" data-cdelok>Tout supprimer</button><button class="btn" data-cx>Annuler</button></div>`;
-    if(catEd===c)return `<div class="cr"><input data-ci value="${esc(c)}" maxlength="40" aria-label="Nouveau nom de ${esc(c)}"><button class="btn p" data-cok>OK</button><button class="btn" data-cx>Annuler</button><p class="hint" data-ch></p></div>`;
-    return `<div class="cr"><span class="cn">${esc(c)}</span><span class="cc">${n}</span><button class="ib" data-cren="${esc(c)}" aria-label="Renommer ${esc(c)}" title="Renommer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button><button class="ib dl" data-cdel="${esc(c)}" aria-label="Supprimer ${esc(c)}" title="Supprimer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button></div>`};
+    if(catDel===c)return `<div class="cr" data-sr><p class="ask">Supprimer « ${esc(c)} » et ${n>1?`ses ${n} fiches`:'sa fiche'} sur tous tes appareils ?</p><button class="btn dang" data-cdelok>Tout supprimer</button><button class="btn" data-cx>Annuler</button></div>`;
+    if(catEd===c)return `<div class="cr" data-sr><input data-ci value="${esc(c)}" maxlength="40" aria-label="Nouveau nom de ${esc(c)}"><button class="btn p" data-cok>OK</button><button class="btn" data-cx>Annuler</button><p class="hint" data-ch></p></div>`;
+    return `<div class="cr" data-sr><button type="button" class="ib grip" aria-label="Déplacer ${esc(c)} (flèches haut et bas)" title="Glisser pour ranger"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg></button><span class="cn">${esc(c)}</span><span class="cc">${n}</span><button class="ib" data-cren="${esc(c)}" aria-label="Renommer ${esc(c)}" title="Renommer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button><button class="ib dl" data-cdel="${esc(c)}" aria-label="Supprimer ${esc(c)}" title="Supprimer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button></div>`};
   L.innerHTML=CATS.map(row).join('')+(catEd===''?`<div class="cr"><input data-ci value="" maxlength="40" placeholder="Ex. Voyage, Vélo, Cuisine" aria-label="Nom de la nouvelle catégorie"><button class="btn p" data-cok>Ajouter</button><button class="btn" data-cx>Annuler</button><p class="hint" data-ch></p></div>`:'<button class="btn cadd" data-cnew>+ Nouvelle catégorie</button>');
   const i=L.querySelector('[data-ci]');if(i){i.focus();if(catEd)i.select()}};
 const catHint=()=>{const i=$('catL').querySelector('[data-ci]'),h=$('catL').querySelector('[data-ch]');if(!i||!h)return;const v=i.value.trim();
@@ -1017,7 +1017,7 @@ const sortLinks=()=>{links.forEach((l,i)=>{if(typeof l.o!=='number')l.o=i});link
 const drawLinks=()=>{const L=$('lkL');sortLinks();
   if(!links.length){L.innerHTML='<p style="padding:14px 0">Aucun lien pour l’instant. Touche + en haut à droite pour en ajouter un.</p>';return}
   const GRIP='<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>';
-  L.innerHTML=links.map(l=>{const h=hostOf(l.url),nm=l.name||h,ic=icoList(h);return `<div class="lr${lkEd===l.id?' ed':''}" data-id="${esc(l.id)}"><button type="button" class="ib grip" data-lkg="${esc(l.id)}" aria-label="Déplacer ${esc(nm)} (flèches haut et bas)" title="Glisser pour ranger">${GRIP}</button><a href="${esc(l.url)}" target="_blank" rel="noopener"><span class="fav">${esc((nm[0]||'?').toUpperCase())}<img src="${esc(ic[0][0])}" data-h="${esc(h)}" data-n="0" alt="" referrerpolicy="no-referrer"></span><span class="lt"><span class="ln">${esc(nm)}</span><span class="lu">${esc(l.note||h)}</span></span></a><button type="button" class="ib" data-lke="${esc(l.id)}" aria-label="Modifier ${esc(nm)}" title="Modifier"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button><button type="button" class="ib dl" data-lkd="${esc(l.id)}" aria-label="Supprimer ${esc(nm)}" title="Supprimer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button></div>`}).join('');L.querySelectorAll('.fav img').forEach(icoWatch)};
+  L.innerHTML=links.map(l=>{const h=hostOf(l.url),nm=l.name||h,ic=icoList(h);return `<div class="lr${lkEd===l.id?' ed':''}" data-sr><button type="button" class="ib grip" data-lkg="${esc(l.id)}" aria-label="Déplacer ${esc(nm)} (flèches haut et bas)" title="Glisser pour ranger">${GRIP}</button><a href="${esc(l.url)}" target="_blank" rel="noopener"><span class="fav">${esc((nm[0]||'?').toUpperCase())}<img src="${esc(ic[0][0])}" data-h="${esc(h)}" data-n="0" alt="" referrerpolicy="no-referrer"></span><span class="lt"><span class="ln">${esc(nm)}</span><span class="lu">${esc(l.note||h)}</span></span></a><button type="button" class="ib" data-lke="${esc(l.id)}" aria-label="Modifier ${esc(nm)}" title="Modifier"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button><button type="button" class="ib dl" data-lkd="${esc(l.id)}" aria-label="Supprimer ${esc(nm)}" title="Supprimer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button></div>`}).join('');L.querySelectorAll('.fav img').forEach(icoWatch)};
 // a source that does not answer within 4 s is skipped
 const icoWatch=im=>{const n=im.dataset.n;setTimeout(()=>{if(im.isConnected&&!im.classList.contains('ok')&&im.dataset.n===n)icoNext(im)},4000)};
 const icoNext=im=>{const h=im.dataset.h,list=icoList(h),n=+im.dataset.n+1;if(ICO[h]&&+im.dataset.n===0){delete ICO[h];icoSaved()}
@@ -1031,17 +1031,25 @@ $('lkL').addEventListener('load',e=>{const im=e.target;if(!im.matches||!im.match
 // order: drag the grip (finger or mouse), or arrow keys on it; the order syncs (o on each link)
 const moveLink=(id,to)=>{sortLinks();const l=links.find(x=>x.id===id);if(!l)return;const arr=links.filter(x=>x!==l);to=Math.max(0,Math.min(arr.length,to));arr.splice(to,0,l);
   const p=arr[to-1],n=arr[to+1];l.o=p&&n?(p.o+n.o)/2:n?n.o-1:p?p.o+1:0;l.u=Date.now();links=arr;save()};
-let lkDrag=null;
-$('lkL').addEventListener('pointerdown',e=>{const g=e.target.closest('.grip');if(!g||e.button>0)return;e.preventDefault();
-  const rows=[...$('lkL').querySelectorAll('.lr')],row=g.closest('.lr'),from=rows.indexOf(row);
-  lkDrag={id:g.dataset.lkg,row,rows,from,to:from,y0:e.clientY,h:row.getBoundingClientRect().height};try{g.setPointerCapture(e.pointerId)}catch(x){}row.classList.add('drag')});
-$('lkL').addEventListener('pointermove',e=>{const d=lkDrag;if(!d)return;const dy=e.clientY-d.y0;d.row.style.transform=`translateY(${dy}px)`;
-  const to=Math.max(0,Math.min(d.rows.length-1,d.from+Math.round(dy/d.h)));if(to===d.to)return;d.to=to;
-  d.rows.forEach((r,i)=>{if(r===d.row)return;const s=d.from<to&&i>d.from&&i<=to?-d.h:d.from>to&&i<d.from&&i>=to?d.h:0;r.style.transform=s?`translateY(${s}px)`:''})});
-const lkDrop=()=>{const d=lkDrag;if(!d)return;lkDrag=null;if(d.to!==d.from)moveLink(d.id,d.to);drawLinks();if(d.to!==d.from&&matchMedia('(pointer:coarse)').matches)tick()};
-$('lkL').addEventListener('pointerup',lkDrop);$('lkL').addEventListener('pointercancel',lkDrop);
-$('lkL').addEventListener('keydown',e=>{const g=e.target.closest&&e.target.closest('.grip');if(!g||(e.key!=='ArrowUp'&&e.key!=='ArrowDown'))return;e.preventDefault();
-  const id=g.dataset.lkg;sortLinks();const i=links.findIndex(x=>x.id===id);moveLink(id,i+(e.key==='ArrowUp'?-1:1));drawLinks();const ng=$('lkL').querySelector(`[data-lkg="${CSS.escape(id)}"]`);if(ng)ng.focus()});
+// drag a row by its grip (finger or mouse), or arrow keys on the grip; rows carry data-sr
+const sortable=(L,move)=>{let d=null;
+  L.addEventListener('pointerdown',e=>{const g=e.target.closest('.grip');if(!g||e.button>0)return;e.preventDefault();
+    const rows=[...L.querySelectorAll('[data-sr]')],row=g.closest('[data-sr]'),from=rows.indexOf(row);
+    d={row,rows,from,to:from,y0:e.clientY,h:row.getBoundingClientRect().height};try{g.setPointerCapture(e.pointerId)}catch(x){}row.classList.add('drag')});
+  L.addEventListener('pointermove',e=>{if(!d)return;const dy=e.clientY-d.y0;d.row.style.transform=`translateY(${dy}px)`;
+    const to=Math.max(0,Math.min(d.rows.length-1,d.from+Math.round(dy/d.h)));if(to===d.to)return;d.to=to;
+    d.rows.forEach((r,i)=>{if(r===d.row)return;const s=d.from<to&&i>d.from&&i<=to?-d.h:d.from>to&&i<d.from&&i>=to?d.h:0;r.style.transform=s?`translateY(${s}px)`:''})});
+  const drop=()=>{if(!d)return;const {from,to,row}=d;d=null;if(to!==from){move(from,to);if(matchMedia('(pointer:coarse)').matches)tick()}else row.classList.remove('drag');
+    L.querySelectorAll('[data-sr]').forEach(r=>{r.style.transform='';r.classList.remove('drag')})};
+  L.addEventListener('pointerup',drop);L.addEventListener('pointercancel',drop);
+  L.addEventListener('keydown',e=>{const g=e.target.closest&&e.target.closest('.grip');if(!g||(e.key!=='ArrowUp'&&e.key!=='ArrowDown'))return;e.preventDefault();
+    const rows=[...L.querySelectorAll('[data-sr]')],from=rows.indexOf(g.closest('[data-sr]')),to=from+(e.key==='ArrowUp'?-1:1);if(to<0||to>=rows.length)return;
+    const lbl=g.getAttribute('aria-label');move(from,to);const ng=[...L.querySelectorAll('.grip')].find(x=>x.getAttribute('aria-label')===lbl);if(ng)ng.focus()})};
+sortable($('lkL'),(from,to)=>{sortLinks();const l=links[from];if(l)moveLink(l.id,to);drawLinks()});
+sortable($('catL'),(from,to)=>{const arr=[...CATS];const [c]=arr.splice(from,1);if(c===undefined)return;arr.splice(Math.min(to,arr.length),0,c);
+  const m=catMeta(),now=Date.now(),upd=arr.map((n,i)=>({n,i,old:m.get(n)})).filter(x=>!x.old||x.old.o!==x.i).map(x=>({n:x.n,u:now,o:x.i}));
+  // the default category was "the first one": keep it where it was, not whatever is now on top
+  if(upd.length){if(!defc.u)defc={n:defCat(),u:now};ucats=mergeCats(ucats,upd);save();render()}drawCats(1)});
 const lkReset=()=>{lkEd=null;$('lkF').reset();$('lkF').hidden=true;$('lkOk').textContent='Ajouter le lien';drawLinks()};
 const lkShow=()=>{$('lkF').hidden=false;$('lnk').scrollTop=0;$(lkEd?'lkN':'lkU').focus()};
 $('lkF').addEventListener('submit',e=>{e.preventDefault();const url=normUrl($('lkU').value);if(!url){toast('Cette adresse ne semble pas valide.');$('lkU').focus();return}
