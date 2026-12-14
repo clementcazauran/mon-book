@@ -258,7 +258,13 @@ body.side main{margin-right:440px}
 .lr a{flex:1;min-width:0;display:flex;align-items:center;gap:12px;color:inherit;text-decoration:none}
 .lr a:hover .ln{text-decoration:underline;text-underline-offset:3px}
 .fav{flex:none;width:32px;height:32px;border-radius:6px;background:var(--sf);display:grid;place-items:center;overflow:hidden;font:600 14px "Schibsted Grotesk",sans-serif;color:var(--mut);position:relative}
-.fav img{position:absolute;inset:6px;width:20px;height:20px}
+.fav img{position:absolute;inset:6px;width:20px;height:20px;opacity:0;transition:opacity .2s}
+.fav img.ok{opacity:1}.fav img.big{inset:0;width:32px;height:32px;object-fit:cover}
+.fav:has(img.ok){color:transparent;background:#fff}
+.lr{transition:transform .22s cubic-bezier(.22,1,.36,1);background:var(--bg)}
+.lr.drag{transition:none;position:relative;z-index:2;background:var(--sf2);box-shadow:0 10px 24px #0007;border-radius:6px}
+.lr .grip{width:30px;cursor:grab;touch-action:none;color:var(--mut)}
+.lr.drag .grip{cursor:grabbing}
 .lt{min-width:0;display:grid}
 .ln{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lu{font:400 12px/1.4 "IBM Plex Mono",ui-monospace,monospace;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1001,15 +1007,44 @@ const closeSet=swap=>{const d=$('set');if(!d.open)return;if(swap===true){clearTi
 let lkT,lkEd=null;
 const hostOf=u=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch(e){return ''}};
 const normUrl=v=>{v=String(v||'').trim();if(v&&!/^[a-z]+:/i.test(v))v='https://'+v;const h=hostOf(v);return safe(v)&&!/\s/.test(v)&&/^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(h)?v:''};
-const drawLinks=()=>{const L=$('lkL');
+// thumbnails: try several sources in turn, keep the one that worked for each site
+const ICO=(()=>{try{return JSON.parse(localStorage.getItem('mb-ico')||'{}')}catch(e){return {}}})();
+const icoList=h=>[...new Set([ICO[h],`https://${h}/apple-touch-icon.png`,`https://icons.duckduckgo.com/ip3/${h}.ico`,`https://www.google.com/s2/favicons?domain=${h}&sz=64`,`https://${h}/favicon.ico`].filter(Boolean))];
+const sortLinks=()=>{links.forEach((l,i)=>{if(typeof l.o!=='number')l.o=i});links.sort((a,b)=>a.o-b.o)};
+const drawLinks=()=>{const L=$('lkL');sortLinks();
   if(!links.length){L.innerHTML='<p style="padding:14px 0">Aucun lien pour l’instant. Touche + en haut à droite pour en ajouter un.</p>';return}
-  L.innerHTML=links.map(l=>{const h=hostOf(l.url),nm=l.name||h;return `<div class="lr${lkEd===l.id?' ed':''}"><a href="${esc(l.url)}" target="_blank" rel="noopener"><span class="fav">${esc((nm[0]||'?').toUpperCase())}<img src="https://${esc(h)}/favicon.ico" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"></span><span class="lt"><span class="ln">${esc(nm)}</span><span class="lu">${esc(l.note||h)}</span></span></a><button type="button" class="ib" data-lke="${esc(l.id)}" aria-label="Modifier ${esc(nm)}" title="Modifier"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button><button type="button" class="ib dl" data-lkd="${esc(l.id)}" aria-label="Supprimer ${esc(nm)}" title="Supprimer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button></div>`}).join('')};
+  const GRIP='<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>';
+  L.innerHTML=links.map(l=>{const h=hostOf(l.url),nm=l.name||h,ic=icoList(h);return `<div class="lr${lkEd===l.id?' ed':''}" data-id="${esc(l.id)}"><button type="button" class="ib grip" data-lkg="${esc(l.id)}" aria-label="Déplacer ${esc(nm)} (flèches haut et bas)" title="Glisser pour ranger">${GRIP}</button><a href="${esc(l.url)}" target="_blank" rel="noopener"><span class="fav">${esc((nm[0]||'?').toUpperCase())}<img src="${esc(ic[0])}" data-h="${esc(h)}" data-n="0" alt="" referrerpolicy="no-referrer"></span><span class="lt"><span class="ln">${esc(nm)}</span><span class="lu">${esc(l.note||h)}</span></span></a><button type="button" class="ib" data-lke="${esc(l.id)}" aria-label="Modifier ${esc(nm)}" title="Modifier"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button><button type="button" class="ib dl" data-lkd="${esc(l.id)}" aria-label="Supprimer ${esc(nm)}" title="Supprimer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button></div>`}).join('');L.querySelectorAll('.fav img').forEach(icoWatch)};
+// a source that does not answer within 4 s is skipped
+const icoWatch=im=>{const n=im.dataset.n;setTimeout(()=>{if(im.isConnected&&!im.classList.contains('ok')&&im.dataset.n===n)icoNext(im)},4000)};
+const icoNext=im=>{const h=im.dataset.h,list=icoList(h),n=+im.dataset.n+1;if(ICO[h]&&im.src===ICO[h]){delete ICO[h];try{localStorage.setItem('mb-ico',JSON.stringify(ICO))}catch(e){}}
+  if(n>=list.length){im.remove();return}im.dataset.n=n;im.src=list[n];icoWatch(im)};
+$('lkL').addEventListener('error',e=>{if(e.target.matches&&e.target.matches('.fav img'))icoNext(e.target)},true);
+$('lkL').addEventListener('load',e=>{const im=e.target;if(!im.matches||!im.matches('.fav img'))return;
+  // a blank or 1-pixel answer is not a real icon
+  if(im.naturalWidth<10){icoNext(im);return}
+  im.classList.add('ok');if(im.naturalWidth>=48)im.classList.add('big');
+  const h=im.dataset.h;if(ICO[h]!==im.currentSrc){ICO[h]=im.currentSrc;try{localStorage.setItem('mb-ico',JSON.stringify(ICO))}catch(e){}}},true);
+// order: drag the grip (finger or mouse), or arrow keys on it; the order syncs (o on each link)
+const moveLink=(id,to)=>{sortLinks();const l=links.find(x=>x.id===id);if(!l)return;const arr=links.filter(x=>x!==l);to=Math.max(0,Math.min(arr.length,to));arr.splice(to,0,l);
+  const p=arr[to-1],n=arr[to+1];l.o=p&&n?(p.o+n.o)/2:n?n.o-1:p?p.o+1:0;l.u=Date.now();links=arr;save()};
+let lkDrag=null;
+$('lkL').addEventListener('pointerdown',e=>{const g=e.target.closest('.grip');if(!g||e.button>0)return;e.preventDefault();
+  const rows=[...$('lkL').querySelectorAll('.lr')],row=g.closest('.lr'),from=rows.indexOf(row);
+  lkDrag={id:g.dataset.lkg,row,rows,from,to:from,y0:e.clientY,h:row.getBoundingClientRect().height};try{g.setPointerCapture(e.pointerId)}catch(x){}row.classList.add('drag')});
+$('lkL').addEventListener('pointermove',e=>{const d=lkDrag;if(!d)return;const dy=e.clientY-d.y0;d.row.style.transform=`translateY(${dy}px)`;
+  const to=Math.max(0,Math.min(d.rows.length-1,d.from+Math.round(dy/d.h)));if(to===d.to)return;d.to=to;
+  d.rows.forEach((r,i)=>{if(r===d.row)return;const s=d.from<to&&i>d.from&&i<=to?-d.h:d.from>to&&i<d.from&&i>=to?d.h:0;r.style.transform=s?`translateY(${s}px)`:''})});
+const lkDrop=()=>{const d=lkDrag;if(!d)return;lkDrag=null;if(d.to!==d.from)moveLink(d.id,d.to);drawLinks();if(d.to!==d.from&&matchMedia('(pointer:coarse)').matches)tick()};
+$('lkL').addEventListener('pointerup',lkDrop);$('lkL').addEventListener('pointercancel',lkDrop);
+$('lkL').addEventListener('keydown',e=>{const g=e.target.closest&&e.target.closest('.grip');if(!g||(e.key!=='ArrowUp'&&e.key!=='ArrowDown'))return;e.preventDefault();
+  const id=g.dataset.lkg;sortLinks();const i=links.findIndex(x=>x.id===id);moveLink(id,i+(e.key==='ArrowUp'?-1:1));drawLinks();const ng=$('lkL').querySelector(`[data-lkg="${CSS.escape(id)}"]`);if(ng)ng.focus()});
 const lkReset=()=>{lkEd=null;$('lkF').reset();$('lkF').hidden=true;$('lkOk').textContent='Ajouter le lien';drawLinks()};
 const lkShow=()=>{$('lkF').hidden=false;$('lnk').scrollTop=0;$(lkEd?'lkN':'lkU').focus()};
 $('lkF').addEventListener('submit',e=>{e.preventDefault();const url=normUrl($('lkU').value);if(!url){toast('Cette adresse ne semble pas valide.');$('lkU').focus();return}
   const name=$('lkN').value.trim(),note=$('lkD').value.trim(),u=Date.now();
   if(lkEd){const l=links.find(x=>x.id===lkEd);if(l)Object.assign(l,{url,name,note,u})}
-  else{if(links.some(l=>l.url===url)){toast('Ce lien est déjà dans ta liste.');return}links.unshift({id:'k'+u,url,name,note,u})}
+  else{if(links.some(l=>l.url===url)){toast('Ce lien est déjà dans ta liste.');return}sortLinks();links.unshift({id:'k'+u,url,name,note,u,o:links.length?links[0].o-1:0})}
   save();lkReset()});
 $('pg').addEventListener('scroll',e=>{const t=e.target;if(!t.classList||!t.classList.contains('panel'))return;const y=t.scrollTop,d=y-(t._y||0);t._y=y;if(Math.abs(d)<6||pk)return;$('tabs').classList.toggle('hide',d>0&&y>80)},true);
 // on a phone the filters live in the bottom bar, within thumb reach
@@ -1024,7 +1059,7 @@ $('lkL').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
 const setTabs=l=>{$('tbF').classList.toggle('on',!l);$('tbL').classList.toggle('on',l);$('tbF').setAttribute('aria-pressed',!l);$('tbL').setAttribute('aria-pressed',l);$('tabs').classList.toggle('lk',l);$('tabs').classList.remove('hide');if(l)closePop()};
 const addLinkExt=d=>{const url=normUrl(d&&d.url);if(!url)return;openLk();
   if(links.some(l=>l.url===url)){toast('Ce lien est déjà dans Liens utiles.');return}
-  const u=Date.now(),l={id:'k'+u+Math.random().toString(36).slice(2,6),url,name:String(d.name||'').replace(/\s+/g,' ').trim().slice(0,80),note:'',u};
+  sortLinks();const u=Date.now(),l={id:'k'+u+Math.random().toString(36).slice(2,6),url,name:String(d.name||'').replace(/\s+/g,' ').trim().slice(0,80),note:'',u,o:links.length?links[0].o-1:0};
   links.unshift(l);save();drawLinks();
   toast('Lien ajouté',()=>{links=links.filter(x=>x.id!==l.id);tomb=tomb.filter(t=>t.id!==l.id);tomb.push({id:l.id,u:Date.now()});save();drawLinks()})};
 const openLk=()=>{closePop();if($('dlg').open){closeEd(false,true);if($('dlg').open)return}closeSet(true);setTabs(true);const d=$('lnk');lkReset();d.classList.remove('out');clearTimeout(lkT);if(!d.open){d.show();document.body.classList.add('side');requestAnimationFrame(()=>setTrack(0,false))}};
@@ -1040,7 +1075,7 @@ const importFile=async f=>{let d;try{d=JSON.parse(await f.text())}catch(e){toast
     inc.push(x)}
   const tb=(d&&Array.isArray(d.tomb)?d.tomb:[]).filter(t=>t&&t.id&&+t.u).map(t=>({id:String(t.id),u:+t.u}));
   const ic=(d&&Array.isArray(d.cats)?d.cats:[]).filter(c=>c&&c.n);
-  const was=new Map(items.map(i=>[i.id,i.u]));const il=(d&&Array.isArray(d.links)?d.links:[]).filter(l=>l&&l.id&&safe(l.url)).map(l=>({id:String(l.id),url:String(l.url),name:String(l.name||''),note:String(l.note||''),u:+l.u||now}));
+  const was=new Map(items.map(i=>[i.id,i.u]));const il=(d&&Array.isArray(d.links)?d.links:[]).filter(l=>l&&l.id&&safe(l.url)).map(l=>({id:String(l.id),url:String(l.url),name:String(l.name||''),note:String(l.note||''),...(typeof l.o==='number'?{o:l.o}:{}),u:+l.u||now}));
   const M=mergeDocs({items,tomb,cats:ucats,def:defc,theme,links},{items:inc,tomb:tb,cats:ic,def:normDef(d&&d.def),theme:normT(d&&d.theme),links:il});items=M.items;tomb=M.tomb;ucats=M.cats;defc=M.def;theme=M.theme;links=M.links;save();render();
   const now2=new Set(items.map(i=>i.id));let a=0,m=0,r=0;for(const i of items){if(!was.has(i.id))a++;else if(was.get(i.id)!==i.u)m++}for(const id of was.keys())if(!now2.has(id))r++;
   const p=(n,w)=>`${n} fiche${n>1?'s':''} ${w}${n>1?'s':''}`;const out=[a&&p(a,'importée'),m&&p(m,'mise à jour').replace('mise à jours','mises à jour'),r&&p(r,'supprimée')].filter(Boolean);
