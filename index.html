@@ -272,6 +272,19 @@ body.side main{margin-right:440px}
 .tabs.hide{transform:translate(-50%,calc(100% + 30px));opacity:0}
 .tabs button{border:0;background:none;color:var(--mut);font:600 14px "Schibsted Grotesk",sans-serif;letter-spacing:-.01em;padding:0 20px;height:38px;border-radius:999px;transition:background .2s,color .2s}
 .tabs button.on{background:var(--ink);color:var(--bg)}
+.tabs .tb{padding:0 14px}
+.tsep{width:1px;align-self:stretch;margin:7px 3px;background:var(--ln)}
+.tfl{display:flex;gap:2px}
+.tabs.lk .tsep,.tabs.lk .tfl{display:none}
+.tfl .dd,.tfl .dd.on,.tfl #ddCat,.tfl #ddCat.on,.tfl .tog.on{width:38px;height:38px;padding:0;border-color:transparent;background:none;border-radius:999px;justify-content:center;color:var(--ink)}
+.tfl .dd .lb,.tfl .dd.on .lb,.tfl .dd .chev{display:none}
+.tfl .dd .ic,.tfl .dd.on .ic{display:block}.tfl .dd .eu1,.tfl .dd.on .eu1{display:inline}.tfl .dd .tri,.tfl .dd.on .tri{display:flex}
+.tfl .dd.on,.tfl .tog.on,.tfl #ddCat.on{background:color-mix(in srgb,var(--acc) 24%,transparent)}
+.tfl .dd[aria-expanded=true]{background:var(--sf2)}
+.search,.search.open{flex:1;width:auto;cursor:text}
+.search input{opacity:1}
+.pop{position:fixed;top:auto;bottom:calc(76px + env(safe-area-inset-bottom));transform-origin:bottom left;transform:translateY(8px) scale(.96);max-height:min(56vh,440px)}
+.pop.in{transform:none}
 body:has(#dlg[open]) .tabs,body:has(#set[open]) .tabs{display:none}
 .toast{bottom:calc(76px + env(safe-area-inset-bottom))}
 #lnk .sb{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
@@ -333,7 +346,7 @@ body.side main{margin-right:0}
 <input type="file" id="file" accept="image/*" multiple hidden>
 <div class="cf" id="cf"></div>
 <div class="drop" id="drop">Dépose tes photos pour créer des fiches</div>
-<nav class="tabs" id="tabs" aria-label="Affichage"><button type="button" id="tbF" class="on" aria-pressed="true">Fiches</button><button type="button" id="tbL" aria-pressed="false">Liens</button></nav>
+<nav class="tabs" id="tabs" aria-label="Affichage et filtres"><button type="button" class="tb on" id="tbF" aria-pressed="true">Fiches</button><button type="button" class="tb" id="tbL" aria-pressed="false">Liens</button><i class="tsep" aria-hidden="true"></i><div class="tfl" id="tfl"></div></nav>
 <div class="toast" id="toast"><span id="tmsg"></span><button id="tundo">Annuler</button></div>
 <dialog id="dlg" aria-label="Fiche"><div class="edh"><button type="button" class="ib" id="fBack" aria-label="Fermer" title="Fermer (Échap)"><svg class="m" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg><svg class="d" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button><div class="eda"><button type="button" class="ib dl" id="fDel" aria-label="Supprimer la fiche" title="Supprimer la fiche"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button><button type="submit" form="form" class="ib p" id="fSave" aria-label="Enregistrer" title="Enregistrer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg></button></div></div><form class="ed" id="form" method="dialog">
   <div class="pz" id="pz"></div>
@@ -998,13 +1011,17 @@ $('lkF').addEventListener('submit',e=>{e.preventDefault();const url=normUrl($('l
   if(lkEd){const l=links.find(x=>x.id===lkEd);if(l)Object.assign(l,{url,name,note,u})}
   else{if(links.some(l=>l.url===url)){toast('Ce lien est déjà dans ta liste.');return}links.unshift({id:'k'+u,url,name,note,u})}
   save();lkReset()});
-$('pg').addEventListener('scroll',e=>{const t=e.target;if(!t.classList||!t.classList.contains('panel'))return;const y=t.scrollTop,d=y-(t._y||0);t._y=y;if(Math.abs(d)<6)return;$('tabs').classList.toggle('hide',d>0&&y>80)},true);
+$('pg').addEventListener('scroll',e=>{const t=e.target;if(!t.classList||!t.classList.contains('panel'))return;const y=t.scrollTop,d=y-(t._y||0);t._y=y;if(Math.abs(d)<6||pk)return;$('tabs').classList.toggle('hide',d>0&&y>80)},true);
+// on a phone the filters live in the bottom bar, within thumb reach
+const PHONE=matchMedia('(max-width:760px)');
+const placeFl=()=>{const to=PHONE.matches?$('tfl'):$('fl');if(['ddCat','ddCol','ddPr','tgInsp'].every(id=>$(id).parentElement===to))return;closePop(false);for(const id of ['ddCat','ddCol','ddPr','tgInsp'])to.appendChild($(id))};
+placeFl();PHONE.addEventListener('change',placeFl);
 $('lkU').addEventListener('input',e=>{e.target.setCustomValidity('')});
 $('lkL').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.lke){const l=links.find(x=>x.id===b.dataset.lke);if(!l)return;lkEd=l.id;$('lkU').value=l.url;$('lkN').value=l.name;$('lkD').value=l.note;$('lkOk').textContent='Enregistrer';drawLinks();lkShow();return}
   if(b.dataset.lkd){const i=links.findIndex(x=>x.id===b.dataset.lkd);if(i<0)return;const [gone]=links.splice(i,1);tomb=tomb.filter(t=>t.id!==gone.id);tomb.push({id:gone.id,u:Date.now()});if(lkEd===gone.id)lkReset();save();drawLinks();
     toast('Lien supprimé',()=>{tomb=tomb.filter(t=>t.id!==gone.id);links.splice(Math.min(i,links.length),0,{...gone,u:Date.now()});save();drawLinks()})}});
-const setTabs=l=>{$('tbF').classList.toggle('on',!l);$('tbL').classList.toggle('on',l);$('tbF').setAttribute('aria-pressed',!l);$('tbL').setAttribute('aria-pressed',l);$('tabs').classList.remove('hide')};
+const setTabs=l=>{$('tbF').classList.toggle('on',!l);$('tbL').classList.toggle('on',l);$('tbF').setAttribute('aria-pressed',!l);$('tbL').setAttribute('aria-pressed',l);$('tabs').classList.toggle('lk',l);$('tabs').classList.remove('hide');if(l)closePop()};
 const addLinkExt=d=>{const url=normUrl(d&&d.url);if(!url)return;openLk();
   if(links.some(l=>l.url===url)){toast('Ce lien est déjà dans Liens utiles.');return}
   const u=Date.now(),l={id:'k'+u+Math.random().toString(36).slice(2,6),url,name:String(d.name||'').replace(/\s+/g,' ').trim().slice(0,80),note:'',u};
