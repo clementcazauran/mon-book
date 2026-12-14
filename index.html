@@ -367,14 +367,14 @@ body.side main{margin-right:0}
     <p id="instHint" hidden><br>Pour l’installer : Partager › Sur l’écran d’accueil.</p>
   </div>
 </dialog>
-<dialog id="lnk" aria-label="Liens utiles"><div class="edh"><button type="button" class="ib" id="lkBack" aria-label="Fermer" title="Fermer (Échap)"><svg class="m" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg><svg class="d" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button><b class="sth">Liens utiles</b><span style="width:42px"></span></div>
+<dialog id="lnk" aria-label="Liens utiles"><div class="edh"><button type="button" class="ib" id="lkBack" aria-label="Fermer" title="Fermer (Échap)"><svg class="m" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg><svg class="d" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button><b class="sth">Liens utiles</b><button type="button" class="ib p" id="lkAdd" aria-label="Ajouter un lien" title="Ajouter un lien"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>
   <div class="sb">
     <p>Tes sources et sites de référence, synchronisés comme tes fiches.</p>
-    <form class="lkf" id="lkF" autocomplete="off">
+    <form class="lkf" id="lkF" autocomplete="off" hidden>
       <input id="lkU" type="text" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="Adresse : https://…" required>
       <input id="lkN" maxlength="80" placeholder="Nom (facultatif)">
       <input id="lkD" maxlength="160" placeholder="Note (facultatif)">
-      <div class="acts"><button class="btn p" id="lkOk" type="submit">Ajouter le lien</button><button class="btn" id="lkNo" type="button" hidden>Annuler</button></div>
+      <div class="acts"><button class="btn p" id="lkOk" type="submit">Ajouter le lien</button><button class="btn" id="lkNo" type="button">Annuler</button></div>
     </form>
     <div class="ll" id="lkL"></div>
   </div>
@@ -980,9 +980,10 @@ let lkT,lkEd=null;
 const hostOf=u=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch(e){return ''}};
 const normUrl=v=>{v=String(v||'').trim();if(v&&!/^[a-z]+:/i.test(v))v='https://'+v;const h=hostOf(v);return safe(v)&&!/\s/.test(v)&&/^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(h)?v:''};
 const drawLinks=()=>{const L=$('lkL');
-  if(!links.length){L.innerHTML='<p style="padding:14px 0">Aucun lien pour l’instant. Colle une adresse ci-dessus.</p>';return}
+  if(!links.length){L.innerHTML='<p style="padding:14px 0">Aucun lien pour l’instant. Touche + en haut à droite pour en ajouter un.</p>';return}
   L.innerHTML=links.map(l=>{const h=hostOf(l.url),nm=l.name||h;return `<div class="lr${lkEd===l.id?' ed':''}"><a href="${esc(l.url)}" target="_blank" rel="noopener"><span class="fav">${esc((nm[0]||'?').toUpperCase())}<img src="https://${esc(h)}/favicon.ico" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"></span><span class="lt"><span class="ln">${esc(nm)}</span><span class="lu">${esc(l.note||h)}</span></span></a><button type="button" class="ib" data-lke="${esc(l.id)}" aria-label="Modifier ${esc(nm)}" title="Modifier"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button><button type="button" class="ib dl" data-lkd="${esc(l.id)}" aria-label="Supprimer ${esc(nm)}" title="Supprimer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button></div>`}).join('')};
-const lkReset=()=>{lkEd=null;$('lkF').reset();$('lkOk').textContent='Ajouter le lien';$('lkNo').hidden=true;drawLinks()};
+const lkReset=()=>{lkEd=null;$('lkF').reset();$('lkF').hidden=true;$('lkOk').textContent='Ajouter le lien';drawLinks()};
+const lkShow=()=>{$('lkF').hidden=false;$('lnk').scrollTop=0;$(lkEd?'lkN':'lkU').focus()};
 $('lkF').addEventListener('submit',e=>{e.preventDefault();const url=normUrl($('lkU').value);if(!url){toast('Cette adresse ne semble pas valide.');$('lkU').focus();return}
   const name=$('lkN').value.trim(),note=$('lkD').value.trim(),u=Date.now();
   if(lkEd){const l=links.find(x=>x.id===lkEd);if(l)Object.assign(l,{url,name,note,u})}
@@ -990,7 +991,7 @@ $('lkF').addEventListener('submit',e=>{e.preventDefault();const url=normUrl($('l
   save();lkReset()});
 $('lkU').addEventListener('input',e=>{e.target.setCustomValidity('')});
 $('lkL').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.lke){const l=links.find(x=>x.id===b.dataset.lke);if(!l)return;lkEd=l.id;$('lkU').value=l.url;$('lkN').value=l.name;$('lkD').value=l.note;$('lkOk').textContent='Enregistrer';$('lkNo').hidden=false;drawLinks();$('lnk').scrollTop=0;$('lkN').focus();return}
+  if(b.dataset.lke){const l=links.find(x=>x.id===b.dataset.lke);if(!l)return;lkEd=l.id;$('lkU').value=l.url;$('lkN').value=l.name;$('lkD').value=l.note;$('lkOk').textContent='Enregistrer';drawLinks();lkShow();return}
   if(b.dataset.lkd){const i=links.findIndex(x=>x.id===b.dataset.lkd);if(i<0)return;const [gone]=links.splice(i,1);tomb=tomb.filter(t=>t.id!==gone.id);tomb.push({id:gone.id,u:Date.now()});if(lkEd===gone.id)lkReset();save();drawLinks();
     toast('Lien supprimé',()=>{tomb=tomb.filter(t=>t.id!==gone.id);links.splice(Math.min(i,links.length),0,{...gone,u:Date.now()});save();drawLinks()})}});
 const openLk=()=>{closePop();if($('dlg').open){closeEd(false,true);if($('dlg').open)return}closeSet(true);const d=$('lnk');lkReset();d.classList.remove('out');clearTimeout(lkT);if(!d.open){d.show();document.body.classList.add('side');requestAnimationFrame(()=>setTrack(0,false))}};
@@ -1016,7 +1017,7 @@ const exportFile=async()=>{const out=[];for(const it of items){const x={...it};i
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`mon-book-${new Date().toISOString().slice(0,10)}.json`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)};
 $('imFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)importFile(f)};
 const UI={
-  syBtn:openSet,syEmpty:openSet,setBack:closeSet,lkBtn:openLk,lkOpt:openLk,lkBack:()=>closeLk(),lkNo:lkReset,
+  syBtn:openSet,syEmpty:openSet,setBack:closeSet,lkBtn:openLk,lkOpt:openLk,lkBack:()=>closeLk(),lkNo:lkReset,lkAdd:()=>{if(lkEd)lkReset();lkShow()},
   syGo:()=>{if(stat==='auth'||!A.get().on||!token())connect(false);else sync()},
   syOff:()=>{const t=A.get().t;if(t)fetch('https://oauth2.googleapis.com/revoke?token='+encodeURIComponent(t),{method:'POST'}).catch(()=>{});A.set({});folderId=null;setStat('off');toast('Google Drive déconnecté. Tes fiches restent sur cet appareil.')},
   imBtn:()=>$('imFile').click(),
