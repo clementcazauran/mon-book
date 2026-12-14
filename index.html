@@ -278,10 +278,10 @@ body.side main{margin-right:440px}
 .tabs.hide{transform:translate(-50%,calc(100% + 30px));opacity:0}
 .tabs button{border:0;background:none;color:var(--mut);font:600 14px "Schibsted Grotesk",sans-serif;letter-spacing:-.01em;padding:0 20px;height:38px;border-radius:999px;transition:background .2s,color .2s}
 .tabs button.on{background:var(--ink);color:var(--bg)}
-.tabs .tb{padding:0 14px}
+.tabs .tb{padding:0 14px 0 11px;display:flex;align-items:center;gap:7px;color:var(--ink)}
 .tsep{width:1px;align-self:stretch;margin:7px 3px;background:var(--ln)}
 .tfl{display:flex;gap:2px}
-.tabs.lk .tsep,.tabs.lk .tfl{display:none}
+body:has(#lnk[open]) .tabs{display:none}
 .tfl .dd,.tfl .dd.on,.tfl #ddCat,.tfl #ddCat.on,.tfl .tog.on{width:38px;height:38px;padding:0;border-color:transparent;background:none;border-radius:999px;justify-content:center;color:var(--ink)}
 .tfl .dd .lb,.tfl .dd.on .lb,.tfl .dd .chev{display:none}
 .tfl .dd .ic,.tfl .dd.on .ic{display:block}.tfl .dd .eu1,.tfl .dd.on .eu1{display:inline}.tfl .dd .tri,.tfl .dd.on .tri{display:flex}
@@ -293,7 +293,7 @@ body.side main{margin-right:440px}
 .pop.in{transform:none}
 body:has(#dlg[open]) .tabs,body:has(#set[open]) .tabs{display:none}
 .toast{bottom:calc(76px + env(safe-area-inset-bottom))}
-#lnk .sb{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+#lnk .sb{padding-bottom:calc(30px + env(safe-area-inset-bottom))}
 .app{grid-template-columns:minmax(0,1fr)}
 .brand{display:none}
 .bar{padding:12px 16px;padding-top:max(12px,env(safe-area-inset-top))}
@@ -352,7 +352,7 @@ body.side main{margin-right:0}
 <input type="file" id="file" accept="image/*" multiple hidden>
 <div class="cf" id="cf"></div>
 <div class="drop" id="drop">Dépose tes photos pour créer des fiches</div>
-<nav class="tabs" id="tabs" aria-label="Affichage et filtres"><button type="button" class="tb on" id="tbF" aria-pressed="true">Fiches</button><button type="button" class="tb" id="tbL" aria-pressed="false">Liens</button><i class="tsep" aria-hidden="true"></i><div class="tfl" id="tfl"></div></nav>
+<nav class="tabs" id="tabs" aria-label="Affichage et filtres"><div class="tfl" id="tfl"></div><i class="tsep" aria-hidden="true"></i><button type="button" class="tb" id="tbL"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>Liens</button></nav>
 <div class="toast" id="toast"><span id="tmsg"></span><button id="tundo">Annuler</button></div>
 <dialog id="dlg" aria-label="Fiche"><div class="edh"><button type="button" class="ib" id="fBack" aria-label="Fermer" title="Fermer (Échap)"><svg class="m" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg><svg class="d" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button><div class="eda"><button type="button" class="ib dl" id="fDel" aria-label="Supprimer la fiche" title="Supprimer la fiche"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button><button type="submit" form="form" class="ib p" id="fSave" aria-label="Enregistrer" title="Enregistrer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg></button></div></div><form class="ed" id="form" method="dialog">
   <div class="pz" id="pz"></div>
@@ -1008,23 +1008,26 @@ let lkT,lkEd=null;
 const hostOf=u=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch(e){return ''}};
 const normUrl=v=>{v=String(v||'').trim();if(v&&!/^[a-z]+:/i.test(v))v='https://'+v;const h=hostOf(v);return safe(v)&&!/\s/.test(v)&&/^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(h)?v:''};
 // thumbnails: try several sources in turn, keep the one that worked for each site
-const ICO=(()=>{try{return JSON.parse(localStorage.getItem('mb-ico')||'{}')}catch(e){return {}}})();
-const icoList=h=>[...new Set([ICO[h],`https://${h}/apple-touch-icon.png`,`https://icons.duckduckgo.com/ip3/${h}.ico`,`https://www.google.com/s2/favicons?domain=${h}&sz=64`,`https://${h}/favicon.ico`].filter(Boolean))];
+// order: the site's own large icon, Google's icon service (a 16 px answer there is its blank globe),
+// the site's favicon, DuckDuckGo (its blank answer can't be told apart, so it comes late), then Google's small one
+const ICO=(()=>{try{localStorage.removeItem('mb-ico');return JSON.parse(localStorage.getItem('mb-ico2')||'{}')}catch(e){return {}}})();
+const icoSaved=()=>{try{localStorage.setItem('mb-ico2',JSON.stringify(ICO))}catch(e){}};
+const icoList=h=>{const L=[[`https://${h}/apple-touch-icon.png`,24],[`https://t1.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://${h}&size=64`,24],[`https://${h}/favicon.ico`,10],[`https://icons.duckduckgo.com/ip3/${h}.ico`,10],[`https://www.google.com/s2/favicons?domain=${h}&sz=64`,10]];return ICO[h]?[[ICO[h],1],...L.filter(x=>x[0]!==ICO[h])]:L};
 const sortLinks=()=>{links.forEach((l,i)=>{if(typeof l.o!=='number')l.o=i});links.sort((a,b)=>a.o-b.o)};
 const drawLinks=()=>{const L=$('lkL');sortLinks();
   if(!links.length){L.innerHTML='<p style="padding:14px 0">Aucun lien pour l’instant. Touche + en haut à droite pour en ajouter un.</p>';return}
   const GRIP='<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>';
-  L.innerHTML=links.map(l=>{const h=hostOf(l.url),nm=l.name||h,ic=icoList(h);return `<div class="lr${lkEd===l.id?' ed':''}" data-id="${esc(l.id)}"><button type="button" class="ib grip" data-lkg="${esc(l.id)}" aria-label="Déplacer ${esc(nm)} (flèches haut et bas)" title="Glisser pour ranger">${GRIP}</button><a href="${esc(l.url)}" target="_blank" rel="noopener"><span class="fav">${esc((nm[0]||'?').toUpperCase())}<img src="${esc(ic[0])}" data-h="${esc(h)}" data-n="0" alt="" referrerpolicy="no-referrer"></span><span class="lt"><span class="ln">${esc(nm)}</span><span class="lu">${esc(l.note||h)}</span></span></a><button type="button" class="ib" data-lke="${esc(l.id)}" aria-label="Modifier ${esc(nm)}" title="Modifier"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button><button type="button" class="ib dl" data-lkd="${esc(l.id)}" aria-label="Supprimer ${esc(nm)}" title="Supprimer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button></div>`}).join('');L.querySelectorAll('.fav img').forEach(icoWatch)};
+  L.innerHTML=links.map(l=>{const h=hostOf(l.url),nm=l.name||h,ic=icoList(h);return `<div class="lr${lkEd===l.id?' ed':''}" data-id="${esc(l.id)}"><button type="button" class="ib grip" data-lkg="${esc(l.id)}" aria-label="Déplacer ${esc(nm)} (flèches haut et bas)" title="Glisser pour ranger">${GRIP}</button><a href="${esc(l.url)}" target="_blank" rel="noopener"><span class="fav">${esc((nm[0]||'?').toUpperCase())}<img src="${esc(ic[0][0])}" data-h="${esc(h)}" data-n="0" alt="" referrerpolicy="no-referrer"></span><span class="lt"><span class="ln">${esc(nm)}</span><span class="lu">${esc(l.note||h)}</span></span></a><button type="button" class="ib" data-lke="${esc(l.id)}" aria-label="Modifier ${esc(nm)}" title="Modifier"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button><button type="button" class="ib dl" data-lkd="${esc(l.id)}" aria-label="Supprimer ${esc(nm)}" title="Supprimer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button></div>`}).join('');L.querySelectorAll('.fav img').forEach(icoWatch)};
 // a source that does not answer within 4 s is skipped
 const icoWatch=im=>{const n=im.dataset.n;setTimeout(()=>{if(im.isConnected&&!im.classList.contains('ok')&&im.dataset.n===n)icoNext(im)},4000)};
-const icoNext=im=>{const h=im.dataset.h,list=icoList(h),n=+im.dataset.n+1;if(ICO[h]&&im.src===ICO[h]){delete ICO[h];try{localStorage.setItem('mb-ico',JSON.stringify(ICO))}catch(e){}}
-  if(n>=list.length){im.remove();return}im.dataset.n=n;im.src=list[n];icoWatch(im)};
+const icoNext=im=>{const h=im.dataset.h,list=icoList(h),n=+im.dataset.n+1;if(ICO[h]&&+im.dataset.n===0){delete ICO[h];icoSaved()}
+  if(n>=list.length){im.remove();return}im.dataset.n=n;im.src=list[n][0];icoWatch(im)};
 $('lkL').addEventListener('error',e=>{if(e.target.matches&&e.target.matches('.fav img'))icoNext(e.target)},true);
 $('lkL').addEventListener('load',e=>{const im=e.target;if(!im.matches||!im.matches('.fav img'))return;
   // a blank or 1-pixel answer is not a real icon
-  if(im.naturalWidth<10){icoNext(im);return}
+  const h=im.dataset.h,e2=icoList(h)[+im.dataset.n];if(im.naturalWidth<(e2?e2[1]:10)){icoNext(im);return}
   im.classList.add('ok');if(im.naturalWidth>=48)im.classList.add('big');
-  const h=im.dataset.h;if(ICO[h]!==im.currentSrc){ICO[h]=im.currentSrc;try{localStorage.setItem('mb-ico',JSON.stringify(ICO))}catch(e){}}},true);
+  if(ICO[h]!==im.currentSrc){ICO[h]=im.currentSrc;icoSaved()}},true);
 // order: drag the grip (finger or mouse), or arrow keys on it; the order syncs (o on each link)
 const moveLink=(id,to)=>{sortLinks();const l=links.find(x=>x.id===id);if(!l)return;const arr=links.filter(x=>x!==l);to=Math.max(0,Math.min(arr.length,to));arr.splice(to,0,l);
   const p=arr[to-1],n=arr[to+1];l.o=p&&n?(p.o+n.o)/2:n?n.o-1:p?p.o+1:0;l.u=Date.now();links=arr;save()};
@@ -1056,7 +1059,7 @@ $('lkL').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   if(b.dataset.lke){const l=links.find(x=>x.id===b.dataset.lke);if(!l)return;lkEd=l.id;$('lkU').value=l.url;$('lkN').value=l.name;$('lkD').value=l.note;$('lkOk').textContent='Enregistrer';drawLinks();lkShow();return}
   if(b.dataset.lkd){const i=links.findIndex(x=>x.id===b.dataset.lkd);if(i<0)return;const [gone]=links.splice(i,1);tomb=tomb.filter(t=>t.id!==gone.id);tomb.push({id:gone.id,u:Date.now()});if(lkEd===gone.id)lkReset();save();drawLinks();
     toast('Lien supprimé',()=>{tomb=tomb.filter(t=>t.id!==gone.id);links.splice(Math.min(i,links.length),0,{...gone,u:Date.now()});save();drawLinks()})}});
-const setTabs=l=>{$('tbF').classList.toggle('on',!l);$('tbL').classList.toggle('on',l);$('tbF').setAttribute('aria-pressed',!l);$('tbL').setAttribute('aria-pressed',l);$('tabs').classList.toggle('lk',l);$('tabs').classList.remove('hide');if(l)closePop()};
+const setTabs=l=>{$('tabs').classList.remove('hide');if(l)closePop()};
 const addLinkExt=d=>{const url=normUrl(d&&d.url);if(!url)return;openLk();
   if(links.some(l=>l.url===url)){toast('Ce lien est déjà dans Liens utiles.');return}
   sortLinks();const u=Date.now(),l={id:'k'+u+Math.random().toString(36).slice(2,6),url,name:String(d.name||'').replace(/\s+/g,' ').trim().slice(0,80),note:'',u,o:links.length?links[0].o-1:0};
@@ -1085,7 +1088,7 @@ const exportFile=async()=>{const out=[];for(const it of items){const x={...it};i
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`mon-book-${new Date().toISOString().slice(0,10)}.json`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)};
 $('imFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)importFile(f)};
 const UI={
-  syBtn:openSet,syEmpty:openSet,setBack:closeSet,lkBtn:openLk,tbL:openLk,tbF:()=>closeLk(),lkBack:()=>closeLk(),lkNo:lkReset,lkAdd:()=>{if(lkEd)lkReset();lkShow()},
+  syBtn:openSet,syEmpty:openSet,setBack:closeSet,lkBtn:openLk,tbL:openLk,lkBack:()=>closeLk(),lkNo:lkReset,lkAdd:()=>{if(lkEd)lkReset();lkShow()},
   syGo:()=>{if(stat==='auth'||!A.get().on||!token())connect(false);else sync()},
   syOff:()=>{const t=A.get().t;if(t)fetch('https://oauth2.googleapis.com/revoke?token='+encodeURIComponent(t),{method:'POST'}).catch(()=>{});A.set({});folderId=null;setStat('off');toast('Google Drive déconnecté. Tes fiches restent sur cet appareil.')},
   imBtn:()=>$('imFile').click(),

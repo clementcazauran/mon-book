@@ -46,6 +46,16 @@
   const imgIn = el => el && (el.tagName === 'IMG' ? el : el.querySelector && el.querySelector('img'));
   const isImgUrl = u => /\.(jpe?g|png|gif|webp|avif|svg)(\?|#|$)/i.test(u);
   const clean = s => String(s || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+  // after the extension is updated, this copy of the script is cut off from it until the page reloads
+  const send = msg => {
+    try {
+      if (!chrome.runtime || !chrome.runtime.id) return false;
+      const p = chrome.runtime.sendMessage(msg);
+      if (p && p.catch) p.catch(() => {});
+      return true;
+    } catch (e) { return false; }
+  };
+  const stale = z => { say(z, ['↻', 'Recharge la page', 'L’extension vient d’être mise à jour']); zCard.hidden = z !== zCard; zLink.hidden = z !== zLink; wrap.classList.remove('split'); reset(); hide(2500); };
 
   // drag started on this page: remember the image and/or the link
   document.addEventListener('dragstart', e => {
@@ -102,7 +112,7 @@
         if (nm === url) nm = '';
       }
       if (!/^https?:/i.test(url)) { say(z, ['×', 'Pas de lien ici', '']); reset(); hide(1200); return; }
-      chrome.runtime.sendMessage({ type: 'link', item: { url, name: nm } });
+      if (!send({ type: 'link', item: { url, name: nm } })) { stale(z); return; }
       done('Lien envoyé');
       return;
     }
@@ -122,7 +132,7 @@
     } else {
       say(z, ['×', 'Pas d’image ici', '']); reset(); hide(1200); return;
     }
-    chrome.runtime.sendMessage({ type: 'add', item });
+    if (!send({ type: 'add', item })) { stale(z); return; }
     done('Envoyé dans Mon book');
   });
 })();

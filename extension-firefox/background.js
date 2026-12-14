@@ -61,8 +61,8 @@ async function shopData(item, tabId, frameId = 0) {
 }
 
 chrome.runtime.onMessage.addListener((m, sender, reply) => {
-  if (m.type === 'link') { deliver({ kind: 'link', url: m.item && m.item.url, name: (m.item && m.item.name) || '' }); return; }
-  if (m.type === 'add') { shopData(m.item, sender.tab && sender.tab.id, sender.frameId || 0).then(add); return; }
+  if (m.type === 'link') { reply({ ok: true }); deliver({ kind: 'link', url: m.item && m.item.url, name: (m.item && m.item.name) || '' }); return; }
+  if (m.type === 'add') { reply({ ok: true }); shopData(m.item, sender.tab && sender.tab.id, sender.frameId || 0).then(add); return; }
   if (m.type === 'pending') {
     chrome.storage.local.get({ queue: [] }).then(({ queue }) => {
       chrome.storage.local.set({ queue: [] });
