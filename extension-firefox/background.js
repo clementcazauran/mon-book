@@ -2,10 +2,34 @@
 const BOOK = 'https://clementcazauran.github.io/mon-book/';
 
 chrome.runtime.onInstalled.addListener(() => {
-  chrome.contextMenus.create({ id: 'mb-add', title: 'Ajouter à Mon book', contexts: ['image'] });
+  chrome.contextMenus.removeAll(() => {
+    chrome.contextMenus.create({ id: 'mb-add', title: 'Ajouter l’image à Mon book', contexts: ['image'] });
+    chrome.contextMenus.create({ id: 'mb-link', title: 'Ajouter ce lien à Mon book', contexts: ['link'] });
+    chrome.contextMenus.create({ id: 'mb-page', title: 'Ajouter cette page à Mon book', contexts: ['page'] });
+  });
 });
 
+// the visible text of the link that was right-clicked (Chrome does not give it)
+async function linkName(info, tab) {
+  if (info.linkText) return info.linkText;
+  try {
+    const [r] = await chrome.scripting.executeScript({
+      target: { tabId: tab.id, frameIds: [info.frameId || 0] },
+      func: href => {
+        const a = [...document.querySelectorAll('a[href]')].find(x => x.href === href);
+        if (!a) return '';
+        const im = a.querySelector('img');
+        return (a.getAttribute('aria-label') || a.textContent || a.title || (im && im.alt) || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+      },
+      args: [info.linkUrl]
+    });
+    return (r && r.result) || '';
+  } catch (e) { return ''; }
+}
+
 chrome.contextMenus.onClicked.addListener(async (info, tab) => {
+  if (info.menuItemId === 'mb-link') { deliver({ kind: 'link', url: info.linkUrl, name: await linkName(info, tab) }); return; }
+  if (info.menuItemId === 'mb-page') { deliver({ kind: 'link', url: info.pageUrl || (tab && tab.url), name: (tab && tab.title) || '' }); return; }
   if (info.menuItemId !== 'mb-add') return;
   let item = { img: info.srcUrl, link: info.pageUrl || '' };
   try {
@@ -37,6 +61,7 @@ async function shopData(item, tabId, frameId = 0) {
 }
 
 chrome.runtime.onMessage.addListener((m, sender, reply) => {
+  if (m.type === 'link') { deliver({ kind: 'link', url: m.item && m.item.url, name: (m.item && m.item.name) || '' }); return; }
   if (m.type === 'add') { shopData(m.item, sender.tab && sender.tab.id, sender.frameId || 0).then(add); return; }
   if (m.type === 'pending') {
     chrome.storage.local.get({ queue: [] }).then(({ queue }) => {
@@ -63,7 +88,12 @@ async function toData(url) {
 }
 
 async function add(item) {
-  item = { ...item, img: await toData(item.img) };
+  await deliver({ ...item, img: await toData(item.img) });
+}
+
+// queue the fiche or link, then bring the Mon book tab forward so it picks it up
+async function deliver(item) {
+  if (item.kind === 'link' && !/^https?:/i.test(item.url || '')) return;
   const { queue } = await chrome.storage.local.get({ queue: [] });
   queue.push(item);
   await chrome.storage.local.set({ queue });
