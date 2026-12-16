@@ -58,7 +58,9 @@
   const stale = z => { say(z, ['↻', 'Recharge la page', 'L’extension vient d’être mise à jour']); zCard.hidden = z !== zCard; zLink.hidden = z !== zLink; wrap.classList.remove('split'); reset(); hide(2500); };
 
   // drag started on this page: remember the image and/or the link
+  // only real gestures: a web page could otherwise fake a drag and drop to push things into Mon book
   document.addEventListener('dragstart', e => {
+    if (!e.isTrusted) return;
     const t = e.target.nodeType === 1 ? e.target : e.target.parentElement;
     const im = imgIn(t);
     const a = t && t.closest && t.closest('a[href]');
@@ -75,7 +77,7 @@
   document.addEventListener('dragend', () => { reset(); hide(150); }, true);
   // drag coming from elsewhere (another tab, the address bar, the Finder)
   window.addEventListener('dragenter', e => {
-    if (local) return;
+    if (local || !e.isTrusted) return;
     const t = e.dataTransfer && e.dataTransfer.types;
     if (!t) return;
     if (t.includes('Files')) show('img');
@@ -90,12 +92,14 @@
     return e.clientX >= r.left - 4 ? zLink : zCard;
   };
   host.addEventListener('dragover', e => {
+    if (!e.isTrusted) return;
     e.preventDefault(); e.stopPropagation(); clearTimeout(hideT);
     const z = zoneAt(e);
     zCard.classList.toggle('on', z === zCard); zLink.classList.toggle('on', z === zLink);
   });
   host.addEventListener('dragleave', e => { if (!host.contains(e.relatedTarget)) { zCard.classList.remove('on'); zLink.classList.remove('on'); } });
   host.addEventListener('drop', async e => {
+    if (!e.isTrusted) return;
     e.preventDefault(); e.stopPropagation();
     const z = zoneAt(e);
     zCard.classList.remove('on'); zLink.classList.remove('on');

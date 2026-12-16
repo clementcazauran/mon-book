@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Mon book",
-  "version": "1.3",
+  "version": "1.4",
   "description": "Ajoute une image ou un lien à Mon book d’un clic droit, ou en le glissant dans la petite zone qui apparaît.",
   "permissions": [
     "contextMenus",
