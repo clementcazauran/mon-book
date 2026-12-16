@@ -332,6 +332,17 @@ body.side main{margin-right:0}
 .pz img{max-height:34vh}
 .pz{min-height:170px}
 .fm{gap:10px;padding:16px}
+/* one-handed: the menu is a vertical rail on the right edge, low, under the thumb; + sits at the bottom */
+.tabs{left:auto;right:calc(10px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));transform:none;flex-direction:column;align-items:center;border-radius:25px}
+.tabs.hide{transform:translateX(calc(100% + 30px))}
+.tfl{flex-direction:column}
+.tsep{width:auto;height:1px;align-self:stretch;margin:3px 7px}
+.tabs .tb{width:38px;height:38px;padding:0;justify-content:center;font-size:0;gap:0}
+.tabs .add{width:38px;height:38px;border-radius:999px;margin-top:4px;font-size:22px;color:var(--on-acc,#0A0A0A);background:var(--acc)}
+.pop{left:auto!important;right:calc(66px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));transform-origin:bottom right;transform:translateX(8px) scale(.96)}
+.cf{left:auto;right:calc(66px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));width:min(300px,calc(100vw - 86px));transform:translateX(8px) scale(.96)}
+.cf.show{transform:none}
+.toast{left:12px;right:auto;transform:none;bottom:calc(14px + env(safe-area-inset-bottom));max-width:calc(100% - 90px)}
 }
 @media(prefers-reduced-motion:reduce){.card,.search,.pop,.dd,.dd .chev{transition:none}.pop.stag .opt,.pop.stag .co{animation:none}}
 </style>
@@ -358,7 +369,7 @@ body.side main{margin-right:0}
 <input type="file" id="file" accept="image/*" multiple hidden>
 <div class="cf" id="cf"></div>
 <div class="drop" id="drop">Dépose tes photos pour créer des fiches</div>
-<nav class="tabs" id="tabs" aria-label="Affichage et filtres"><div class="tfl" id="tfl"></div><i class="tsep" aria-hidden="true"></i><button type="button" class="tb" id="tbL"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>Liens</button></nav>
+<nav class="tabs" id="tabs" aria-label="Affichage et filtres"><div class="tfl" id="tfl"></div><i class="tsep" aria-hidden="true"></i><button type="button" class="tb" id="tbL" aria-label="Liens utiles" title="Liens utiles"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>Liens</button></nav>
 <div class="toast" id="toast"><span id="tmsg"></span><button id="tundo">Annuler</button></div>
 <dialog id="dlg" aria-label="Fiche"><div class="edh"><button type="button" class="ib" id="fBack" aria-label="Fermer" title="Fermer (Échap)"><svg class="m" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg><svg class="d" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button><div class="eda"><button type="button" class="ib dl" id="fDel" aria-label="Supprimer la fiche" title="Supprimer la fiche"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button><button type="submit" form="form" class="ib p" id="fSave" aria-label="Enregistrer" title="Enregistrer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg></button></div></div><form class="ed" id="form" method="dialog">
   <div class="pz" id="pz"></div>
@@ -1068,7 +1079,7 @@ $('lkF').addEventListener('submit',e=>{e.preventDefault();const url=normUrl($('l
 $('pg').addEventListener('scroll',e=>{const t=e.target;if(!t.classList||!t.classList.contains('panel'))return;const y=t.scrollTop,d=y-(t._y||0);t._y=y;if(Math.abs(d)<6||pk)return;$('tabs').classList.toggle('hide',d>0&&y>80)},true);
 // on a phone the filters live in the bottom bar, within thumb reach
 const PHONE=matchMedia('(max-width:760px)');
-const placeFl=()=>{const to=PHONE.matches?$('tfl'):$('fl');if(['ddCat','ddCol','ddPr','tgInsp'].every(id=>$(id).parentElement===to))return;closePop(false);for(const id of ['ddCat','ddCol','ddPr','tgInsp'])to.appendChild($(id))};
+const placeFl=()=>{const to=PHONE.matches?$('tfl'):$('fl');if(PHONE.matches)$('tabs').appendChild($('addBtn'));else $('pop').before($('addBtn'));if(['ddCat','ddCol','ddPr','tgInsp'].every(id=>$(id).parentElement===to))return;closePop(false);for(const id of ['ddCat','ddCol','ddPr','tgInsp'])to.appendChild($(id))};
 placeFl();PHONE.addEventListener('change',placeFl);
 $('lkU').addEventListener('input',e=>{e.target.setCustomValidity('')});
 $('lkL').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
