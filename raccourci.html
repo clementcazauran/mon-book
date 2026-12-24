@@ -22,49 +22,35 @@ button.ok{background:#30a46c;color:#fff}
 small{display:block;color:var(--mut);font-size:13px;margin-top:6px}
 .use{background:var(--sf);border:1px solid var(--ln);border-radius:8px;padding:14px 16px;margin-top:8px}
 .use h2{font-size:16px;margin:0 0 4px}
-.use p{margin:0;color:var(--mut)}
+.use p{margin:0 0 8px;color:var(--mut)}
 a{color:var(--acc)}
 [hidden]{display:none!important}
-h2.sec{font-size:22px;letter-spacing:-.01em;margin:40px 0 6px;padding-top:28px;border-top:1px solid var(--ln)}
 </style>
 </head>
 <body>
 <main>
   <h1>Ajouter à Mon book depuis l'iPhone</h1>
-  <p class="lead">Un raccourci dans le menu Partager de Safari : il lit la page produit et ouvre ta fiche préremplie (photo, nom, marque, prix, lien). Deux minutes à créer, une seule fois.</p>
+  <p class="lead">Un seul raccourci dans le menu Partager. Sur une page produit, il prend la photo, le nom, la marque, le prix et le lien. Sur un Short YouTube, il prend la couverture, le titre, la chaîne et le lien.</p>
+  <p><b>Tu as déjà le raccourci ?</b> Ouvre-le, fais les étapes 2 à 5, puis glisse tes deux actions actuelles entre <b>Sinon</b> et <b>Fin si</b>.</p>
   <ol>
-    <li><b>Copie le script</b> qui lit la page :
+    <li>Dans l'app <b>Raccourcis</b>, touche <span class="k">+</span> et nomme le raccourci <b>Ajouter à Mon book</b>.</li>
+    <li>Touche <span class="k">ⓘ</span> et active <b>Afficher dans la feuille de partage</b>. Dans les types acceptés, garde <b>Pages web Safari</b>, <b>URL</b> et <b>Texte</b>.</li>
+    <li>Ajoute <b>Obtenir les URL de l'entrée</b>, avec <b>Entrée du raccourci</b>.</li>
+    <li>Ajoute <b>Texte</b>. Colle le début de l'adresse, puis insère juste après, sans espace, la variable <b>URL</b> de l'étape 3.
+      <button id="cs" type="button">Copier le début de l'adresse</button></li>
+    <li>Ajoute <b>Si</b> et règle-la ainsi : <b>Texte</b> · <b>contient</b> · <b>youtu</b>. Juste en dessous, avant <b>Sinon</b>, ajoute <b>Ouvrir les URL</b> avec <b>Texte</b>.</li>
+    <li>Après <b>Sinon</b>, ajoute <b>Exécuter JavaScript sur une page web</b>. Efface l'exemple, colle le script et choisis <b>Entrée du raccourci</b> comme page web.
       <button id="cp" type="button">Copier le script</button>
-      <small id="st">Il est copié dans ton presse-papiers, prêt à coller à l'étape 4.</small></li>
-    <li>Ouvre l'app <b>Raccourcis</b>, touche <span class="k">+</span> et nomme le raccourci <b>Ajouter à Mon book</b>.</li>
-    <li>Touche <span class="k">ⓘ</span> (ou les réglages du raccourci) et active <b>Afficher dans la feuille de partage</b>. Dans les types acceptés, garde seulement <b>Pages web Safari</b>.</li>
-    <li>Ajoute l'action <b>Exécuter JavaScript sur une page web</b>. Efface le code d'exemple et <b>colle le script</b>. Vérifie que la page web utilisée est bien <b>Entrée du raccourci</b>.</li>
-    <li>Ajoute l'action <b>Ouvrir les URL</b> : elle prend automatiquement le <b>Résultat JavaScript</b>. Touche <b>OK</b>.</li>
+      <small id="st">Il est copié dans ton presse-papiers.</small></li>
+    <li>Toujours avant <b>Fin si</b>, ajoute <b>Ouvrir les URL</b> avec <b>Résultat JavaScript</b>. Touche <b>OK</b>.</li>
   </ol>
   <div class="use">
     <h2>Pour l'utiliser</h2>
-    <p>Sur une page produit dans Safari : <span class="k">Partager</span> › <b>Ajouter à Mon book</b>. La première fois, autorise le raccourci à accéder au site.</p>
+    <p><b>Page produit, dans Safari :</b> <span class="k">Partager</span> › <b>Ajouter à Mon book</b>.</p>
+    <p id="youtube"><b>Short, dans YouTube :</b> <span class="k">Partager</span> › <b>Plus</b> › <b>Ajouter à Mon book</b>.</p>
+    <p>Pour une autre image du Short, fais une capture d'écran, copie-la, puis touche <b>Coller une photo</b> dans la fiche.</p>
   </div>
-  <p><small>La fiche s'ouvre dans Safari. Pour qu'elle arrive aussi dans l'app de ton écran d'accueil, connecte Google Drive une fois dans Safari (Réglages › Synchro) : la synchro fait le reste.</small></p>
-  <h2 class="sec" id="youtube">Garder un Short YouTube</h2>
-  <p class="lead">Le raccourci <b>Short vers Mon book</b> prend l'image en pause et ouvre une fiche préremplie : image, titre, chaîne et lien.</p>
-  <ol>
-    <li>Dans l'app <b>Raccourcis</b>, touche <span class="k">+</span> et nomme le raccourci <b>Short vers Mon book</b>. Ajoute ensuite ces actions dans l'ordre.</li>
-    <li><b>Prendre une capture d'écran</b>.</li>
-    <li><b>Redimensionner l'image</b> : mets <b>480</b> en largeur et laisse la hauteur automatique. L'image utilisée doit être <b>Capture d'écran</b>.</li>
-    <li><b>Convertir l'image</b> : choisis <b>JPEG</b>. L'image utilisée doit être <b>Image redimensionnée</b>.
-      <small>Sans ces deux étapes, la capture est trop lourde et l'iPhone peut rester sur la fiche précédente.</small></li>
-    <li><b>Encoder en base64</b> : déplie l'action et mets les sauts de ligne sur <b>Aucun</b>. L'entrée doit être <b>Image convertie</b>.</li>
-    <li><b>Texte</b>. Remplis-le dans cet ordre, sans espace :
-      <button id="cs" type="button">Copier le début de l'adresse</button>
-      <small>1. Colle le début de l'adresse.<br>2. Insère la variable <b>Presse-papiers</b>.<br>3. Écris <b>&amp;img=</b><br>4. Insère la variable <b>Encodé en base64</b>, le résultat de l'étape 5.</small></li>
-    <li><b>Ouvrir les URL</b> : elle prend le <b>Texte</b>. Touche <b>OK</b>.</li>
-    <li>Pour le lancer d'un geste : <b>Réglages</b> › <b>Accessibilité</b> › <b>Toucher</b> › <b>Toucher le dos de l'appareil</b> › <b>Toucher deux fois</b>, puis choisis <b>Short vers Mon book</b>.</li>
-  </ol>
-  <div class="use">
-    <h2>Pour l'utiliser</h2>
-    <p>Dans YouTube : <span class="k">Partager</span> › <b>Copier le lien</b>, mets le Short en pause sur la bonne image, puis tape deux fois au dos de l'iPhone. La première fois, autorise le raccourci.</p>
-  </div>
+  <p><small>La fiche s'ouvre dans ton navigateur par défaut. Pour qu'elle arrive aussi dans l'app de ton écran d'accueil, connecte Google Drive une fois dans ce navigateur (Réglages › Synchro) : la synchro fait le reste.</small></p>
 </main>
 <script>
 let code='';

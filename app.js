@@ -701,12 +701,12 @@ const UI={
   exBtn:()=>exportFile().catch(()=>toast('L’export n’a pas abouti.'))};
 // ---- Chrome extension: fiches sent from another tab arrive here (image, name, brand, link, price) ----
 const tierOf=p=>!(p>0)?0:p<50?1:p<150?2:p<500?3:4;
-// YouTube from the iPhone shortcut: #short=<copied link>&img=<screenshot in base64>. Only YouTube links and plain base64 are accepted; the fiche opens filled in and you save it.
+// YouTube from the iPhone shortcut: #short=<link>, with the official cover, or #short=<link>&img=<screenshot in base64>. Only YouTube links and plain base64 are accepted; the fiche opens filled in and you save it.
 const ytId=u=>{try{const x=new URL(u),h=x.hostname.replace(/^(www|m)\./,'');const id=h==='youtu.be'?x.pathname.slice(1):h==='youtube.com'?(x.pathname.match(/^\/(?:shorts|live|embed)\/([\w-]+)/)||[])[1]||x.searchParams.get('v'):'';return /^[\w-]{11}$/.test(id||'')?{id,short:/^\/shorts\//.test(x.pathname)}:null}catch(e){return null}};
 const dec=t=>{try{return decodeURIComponent(t)}catch(e){return t}};
 const shortOf=hash=>{const raw=hash.slice(7),i=raw.lastIndexOf('&img=');const y=ytId(dec(i<0?raw:raw.slice(0,i)).trim()),b=i<0?'':dec(raw.slice(i+5)).replace(/\s+/g,'');
   const img=b.length<3e7&&/^[A-Za-z0-9+/]{100,}={0,2}$/.test(b)?'data:image/jpeg;base64,'+b:'';
-  return {kind:'short',via:'url',shot:!!img,cut:!!b&&!img,len:b.length,img:img||(y?`https://i.ytimg.com/vi/${y.id}/hqdefault.jpg`:''),link:y?y.short?`https://www.youtube.com/shorts/${y.id}`:`https://www.youtube.com/watch?v=${y.id}`:''}};
+  return {kind:'short',via:'url',noShot:i<0,shot:!!img,cut:!!b&&!img,len:b.length,img:img||(y?`https://i.ytimg.com/vi/${y.id}/hqdefault.jpg`:''),link:y?y.short?`https://www.youtube.com/shorts/${y.id}`:`https://www.youtube.com/watch?v=${y.id}`:''}};
 const hashItem=()=>{const h=location.hash;try{return h.startsWith('#short=')?shortOf(h):h.startsWith('#add=')?{...JSON.parse(decodeURIComponent(h.slice(5))),via:'url'}:null}catch(e){return null}};
 const isIn=()=>/^#(add|short)=/.test(location.hash);
 // drop the phone's status bar and the title and tabs at the bottom of the screenshot
@@ -724,10 +724,10 @@ const extNext=async()=>{if(!extQ.length||extBusy)return;let same=false;
     try{if(typeof d.img==='string'&&d.img.startsWith('data:image/')){let b=await toBlob(d.img);if(d.kind==='short'&&d.shot)b=await cropShot(b);await photo(new File([b],'',{type:b.type}))}
       else if(!same&&/^https?:/i.test(d.img||'')){const f=await fromUrl(d.img);if(f)await photo(f);else{draft.img=d.img;draft.colors=[];drawEd()}}}catch(e){}
     if(d.kind==='short'){
-      if(!d.link)toast('Lien YouTube introuvable. Copie le lien du Short avant de lancer le raccourci.');
+      if(!d.link)toast('Lien YouTube introuvable. Partage le Short depuis YouTube, ou colle son lien dans la fiche.');
       else if(same)toast('Photo remplacée par la nouvelle capture');
       if(d.link&&!same){const y=await ytInfo(d.link);if(y){d.name=y.title;d.brand=y.author_name}}}
-    if(d.kind==='short'&&$('dlg').open&&draft.id===id){const t=new Date().toLocaleTimeString('fr-FR');
+    if(d.kind==='short'&&!d.noShot&&$('dlg').open&&draft.id===id){const t=new Date().toLocaleTimeString('fr-FR');
       const kb=Math.round(d.len*.75/1024),big=d.shot&&kb>600;// Safari drops addresses over about 2 MB
       capNote(d.shot?`Capture reçue à ${t} (${kb} Ko)${big?'. Trop lourde : d’autres captures risquent de ne pas arriver. Dans le raccourci, vérifie « Redimensionner l’image » (480) et « Convertir l’image » (JPEG).':''}`:d.cut?`Capture incomplète à ${t} (${d.len} caractères). La photo est la couverture du Short. Dans le raccourci, à « Encoder en base64 », mets les sauts de ligne sur Aucun.`:`Aucune capture reçue à ${t}. La photo est la couverture du Short. Dans le raccourci, l’action Texte doit finir par &img= puis la variable « Encodé en base64 ».`,!d.shot||big)}
     if(same||!$('dlg').open||draft.id!==id)return;
