@@ -31,18 +31,19 @@ a{color:var(--acc)}
 <main>
   <h1>Ajouter à Mon book depuis l'iPhone</h1>
   <p class="lead">Un seul raccourci dans le menu Partager. Sur une page produit, il prend la photo, le nom, la marque, le prix et le lien. Sur un Short YouTube, il prend la couverture, le titre, la chaîne et le lien.</p>
-  <p><b>Tu as déjà le raccourci ?</b> Ouvre-le, fais les étapes 2 à 5, puis glisse tes deux actions actuelles entre <b>Sinon</b> et <b>Fin si</b>.</p>
+  <p><b>Tu as déjà le raccourci ?</b> Ouvre-le, fais les étapes 2 à 5, puis glisse tes deux actions actuelles entre <b>Sinon</b> et <b>Terminer si</b>.</p>
   <ol>
     <li>Dans l'app <b>Raccourcis</b>, touche <span class="k">+</span> et nomme le raccourci <b>Ajouter à Mon book</b>.</li>
-    <li>Touche <span class="k">ⓘ</span> et active <b>Afficher dans la feuille de partage</b>. Dans les types acceptés, garde <b>Pages web Safari</b>, <b>URL</b> et <b>Texte</b>.</li>
-    <li>Ajoute <b>Obtenir les URL de l'entrée</b>, avec <b>Entrée du raccourci</b>.</li>
+    <li>Tout en haut des actions, dans le bloc <b>Recevoir … depuis Feuille partagée</b>, touche le premier mot en bleu. Garde <b>Pages web Safari</b>, <b>URL</b> et <b>Texte</b>.
+      <small>Pas de bloc « Recevoir » ? Touche <b>ⓘ</b>, ou le nom du raccourci puis <b>Détails</b>, et active <b>Dans la feuille de partage</b>.</small></li>
+    <li>Touche <b>Rechercher des actions</b> en bas, tape <b>Obtenir les URL</b> et ajoute <b>Obtenir les URL de l’entrée</b>. Elle doit utiliser <b>Entrée de raccourci</b>.</li>
     <li>Ajoute <b>Texte</b>. Colle le début de l'adresse, puis insère juste après, sans espace, la variable <b>URL</b> de l'étape 3.
       <button id="cs" type="button">Copier le début de l'adresse</button></li>
     <li>Ajoute <b>Si</b> et règle-la ainsi : <b>Texte</b> · <b>contient</b> · <b>youtu</b>. Juste en dessous, avant <b>Sinon</b>, ajoute <b>Ouvrir les URL</b> avec <b>Texte</b>.</li>
-    <li>Après <b>Sinon</b>, ajoute <b>Exécuter JavaScript sur une page web</b>. Efface l'exemple, colle le script et choisis <b>Entrée du raccourci</b> comme page web.
+    <li>Après <b>Sinon</b>, ajoute <b>Exécuter JavaScript sur une page web</b>. Efface l'exemple, colle le script et choisis <b>Entrée de raccourci</b> comme page web.
       <button id="cp" type="button">Copier le script</button>
       <small id="st">Il est copié dans ton presse-papiers.</small></li>
-    <li>Toujours avant <b>Fin si</b>, ajoute <b>Ouvrir les URL</b> avec <b>Résultat JavaScript</b>. Touche <b>OK</b>.</li>
+    <li>Toujours avant <b>Terminer si</b>, ajoute <b>Ouvrir les URL</b> avec <b>Résultat JavaScript</b>. Touche <b>OK</b>.</li>
   </ol>
   <div class="use">
     <h2>Pour l'utiliser</h2>
