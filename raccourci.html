@@ -51,9 +51,10 @@ h2.sec{font-size:22px;letter-spacing:-.01em;margin:40px 0 6px;padding-top:28px;b
   <ol>
     <li>Dans l'app <b>Raccourcis</b>, touche <span class="k">+</span> et nomme le raccourci <b>Short vers Mon book</b>. Ajoute ensuite ces actions dans l'ordre.</li>
     <li><b>Prendre une capture d'écran</b>.</li>
-    <li><b>Redimensionner l'image</b> : mets <b>480</b> en largeur et laisse la hauteur automatique.</li>
-    <li><b>Convertir l'image</b> : choisis <b>JPEG</b>.</li>
-    <li><b>Encoder en base64</b> : déplie l'action et mets les sauts de ligne sur <b>Aucun</b>.</li>
+    <li><b>Redimensionner l'image</b> : mets <b>480</b> en largeur et laisse la hauteur automatique. L'image utilisée doit être <b>Capture d'écran</b>.</li>
+    <li><b>Convertir l'image</b> : choisis <b>JPEG</b>. L'image utilisée doit être <b>Image redimensionnée</b>.
+      <small>Sans ces deux étapes, la capture est trop lourde et l'iPhone peut rester sur la fiche précédente.</small></li>
+    <li><b>Encoder en base64</b> : déplie l'action et mets les sauts de ligne sur <b>Aucun</b>. L'entrée doit être <b>Image convertie</b>.</li>
     <li><b>Texte</b>. Remplis-le dans cet ordre, sans espace :
       <button id="cs" type="button">Copier le début de l'adresse</button>
       <small>1. Colle le début de l'adresse.<br>2. Insère la variable <b>Presse-papiers</b>.<br>3. Écris <b>&amp;img=</b><br>4. Insère la variable <b>Encodé en base64</b>, le résultat de l'étape 5.</small></li>
