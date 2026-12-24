@@ -25,6 +25,7 @@ small{display:block;color:var(--mut);font-size:13px;margin-top:6px}
 .use p{margin:0;color:var(--mut)}
 a{color:var(--acc)}
 [hidden]{display:none!important}
+h2.sec{font-size:22px;letter-spacing:-.01em;margin:40px 0 6px;padding-top:28px;border-top:1px solid var(--ln)}
 </style>
 </head>
 <body>
@@ -45,6 +46,24 @@ a{color:var(--acc)}
     <p>Sur une page produit dans Safari : <span class="k">Partager</span> › <b>Ajouter à Mon book</b>. La première fois, autorise le raccourci à accéder au site.</p>
   </div>
   <p><small>La fiche s'ouvre dans Safari. Pour qu'elle arrive aussi dans l'app de ton écran d'accueil, connecte Google Drive une fois dans Safari (Réglages › Synchro) : la synchro fait le reste.</small></p>
+  <h2 class="sec" id="youtube">Garder un Short YouTube</h2>
+  <p class="lead">Le raccourci <b>Short vers Mon book</b> prend l'image en pause et ouvre une fiche préremplie : image, titre, chaîne et lien.</p>
+  <ol>
+    <li>Dans l'app <b>Raccourcis</b>, touche <span class="k">+</span> et nomme le raccourci <b>Short vers Mon book</b>. Ajoute ensuite ces actions dans l'ordre.</li>
+    <li><b>Prendre une capture d'écran</b>.</li>
+    <li><b>Redimensionner l'image</b> : mets <b>480</b> en largeur et laisse la hauteur automatique.</li>
+    <li><b>Convertir l'image</b> : choisis <b>JPEG</b>.</li>
+    <li><b>Encoder en base64</b> : déplie l'action et mets les sauts de ligne sur <b>Aucun</b>.</li>
+    <li><b>Texte</b>. Remplis-le dans cet ordre, sans espace :
+      <button id="cs" type="button">Copier le début de l'adresse</button>
+      <small>1. Colle le début de l'adresse.<br>2. Insère la variable <b>Presse-papiers</b>.<br>3. Écris <b>&amp;img=</b><br>4. Insère la variable <b>Encodé en base64</b>, le résultat de l'étape 5.</small></li>
+    <li><b>Ouvrir les URL</b> : elle prend le <b>Texte</b>. Touche <b>OK</b>.</li>
+    <li>Pour le lancer d'un geste : <b>Réglages</b> › <b>Accessibilité</b> › <b>Toucher</b> › <b>Toucher le dos de l'appareil</b> › <b>Toucher deux fois</b>, puis choisis <b>Short vers Mon book</b>.</li>
+  </ol>
+  <div class="use">
+    <h2>Pour l'utiliser</h2>
+    <p>Dans YouTube : <span class="k">Partager</span> › <b>Copier le lien</b>, mets le Short en pause sur la bonne image, puis tape deux fois au dos de l'iPhone. La première fois, autorise le raccourci.</p>
+  </div>
 </main>
 <script>
 let code='';
@@ -53,6 +72,11 @@ const st=document.getElementById('st');st.hidden=true;
 document.getElementById('cp').onclick=async e=>{
   const b=e.currentTarget;
   try{if(!code)code=await (await fetch('raccourci.js')).text();await navigator.clipboard.writeText(code);b.textContent='Copié ✓';b.classList.add('ok');st.hidden=false}
+  catch(err){b.textContent='Copie impossible, réessaie'}
+};
+document.getElementById('cs').onclick=async e=>{
+  const b=e.currentTarget;
+  try{await navigator.clipboard.writeText('https://clementcazauran.github.io/mon-book/#short=');b.textContent='Copié ✓';b.classList.add('ok')}
   catch(err){b.textContent='Copie impossible, réessaie'}
 };
 </script>

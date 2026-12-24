@@ -694,10 +694,22 @@ const UI={
   exBtn:()=>exportFile().catch(()=>toast('L’export n’a pas abouti.'))};
 // ---- Chrome extension: fiches sent from another tab arrive here (image, name, brand, link, price) ----
 const tierOf=p=>!(p>0)?0:p<50?1:p<150?2:p<500?3:4;
+// YouTube from the iPhone shortcut: #short=<copied link>&img=<screenshot in base64>. Only YouTube links and plain base64 are accepted; the fiche opens filled in and you save it.
+const ytId=u=>{try{const x=new URL(u),h=x.hostname.replace(/^(www|m)\./,'');const id=h==='youtu.be'?x.pathname.slice(1):h==='youtube.com'?(x.pathname.match(/^\/(?:shorts|live|embed)\/([\w-]+)/)||[])[1]||x.searchParams.get('v'):'';return /^[\w-]{11}$/.test(id||'')?{id,short:/^\/shorts\//.test(x.pathname)}:null}catch(e){return null}};
+const dec=t=>{try{return decodeURIComponent(t)}catch(e){return t}};
+const shortOf=hash=>{const raw=hash.slice(7),i=raw.lastIndexOf('&img=');const y=ytId(dec(i<0?raw:raw.slice(0,i)).trim()),b=i<0?'':dec(raw.slice(i+5)).replace(/\s+/g,'');
+  const img=b.length<4e6&&/^[A-Za-z0-9+/]{100,}={0,2}$/.test(b)?'data:image/jpeg;base64,'+b:'';
+  return {kind:'short',via:'url',shot:!!img,img:img||(y?`https://i.ytimg.com/vi/${y.id}/hqdefault.jpg`:''),link:y?y.short?`https://www.youtube.com/shorts/${y.id}`:`https://www.youtube.com/watch?v=${y.id}`:''}};
+const hashItem=()=>{const h=location.hash;try{return h.startsWith('#short=')?shortOf(h):h.startsWith('#add=')?{...JSON.parse(decodeURIComponent(h.slice(5))),via:'url'}:null}catch(e){return null}};
+const isIn=()=>/^#(add|short)=/.test(location.hash);
+// drop the phone's status bar and the title and tabs at the bottom of the screenshot
+const cropShot=async b=>{const im=await createImageBitmap(b);if(im.height<im.width*1.6)return b;const y=Math.round(im.height*.07),h=Math.round(im.height*.73);const c=document.createElement('canvas');c.width=im.width;c.height=h;c.getContext('2d').drawImage(im,0,y,im.width,h,0,0,im.width,h);im.close&&im.close();return new Promise(ok=>c.toBlob(ok,'image/jpeg',.9))};
+const ytInfo=async link=>{try{const r=await fetch('https://www.youtube.com/oembed?format=json&url='+encodeURIComponent(link),{signal:AbortSignal.timeout(5000)});return r.ok?await r.json():null}catch(e){return null}};
 const extQ=[];let extT=null,extBusy=false;
 const extNext=async()=>{if(!extQ.length||$('dlg').open)return;const d=extQ.shift();open();extBusy=true;
-  try{if(typeof d.img==='string'&&d.img.startsWith('data:image/')){const b=await toBlob(d.img);await photo(new File([b],'',{type:b.type}))}
+  try{if(typeof d.img==='string'&&d.img.startsWith('data:image/')){let b=await toBlob(d.img);if(d.kind==='short'&&d.shot)b=await cropShot(b);await photo(new File([b],'',{type:b.type}))}
     else if(/^https?:/i.test(d.img||'')){const f=await fromUrl(d.img);if(f)await photo(f);else{draft.img=d.img;draft.colors=[];drawEd()}}}catch(e){}
+  if(d.kind==='short'){if(d.link){const y=await ytInfo(d.link);if(y){d.name=y.title;d.brand=y.author_name}}else toast('Lien YouTube introuvable. Copie le lien du Short avant de lancer le raccourci.')}
   if(d.name)$('fName').value=String(d.name).slice(0,120);if(d.brand)$('fBrand').value=String(d.brand).slice(0,60);
   if(/^https?:/i.test(d.link||''))$('fLink').value=d.link;const a=amtOf(d.price);if(a){draft.buy=1;draft.amt=a;draft.price=tierOf(a);$('fAmt').value=fmtAmt(a);drawEd()}
   extBusy=false;suggestTags();
@@ -706,10 +718,10 @@ addEventListener('message',e=>{if(e.source!==window||!e.data)return;
   if(e.data.type==='monbook-ping')window.postMessage({type:'monbook-ready'},location.origin);
   if(e.data.type==='monbook-add'&&e.data.item&&e.data.item.kind==='link'){addLinkExt(e.data.item);return}
   if(e.data.type==='monbook-add'&&e.data.item){extQ.push(e.data.item);extNext();clearInterval(extT);extT=setInterval(()=>{if(!extQ.length){clearInterval(extT);return}extNext()},600)}});
-addEventListener('hashchange',()=>{if(!location.hash.startsWith('#add='))return;try{const d=JSON.parse(decodeURIComponent(location.hash.slice(5)));window.postMessage({type:'monbook-add',item:{...d,via:'url'}},location.origin)}catch(e){}history.replaceState(null,'',location.pathname+location.search)});
+addEventListener('hashchange',()=>{if(!isIn())return;const d=hashItem();history.replaceState(null,'',location.pathname+location.search);if(d)window.postMessage({type:'monbook-add',item:d},location.origin)});
 // ---- start ----
 (async()=>{
-  if(location.hash.startsWith('#add=')){try{const d=JSON.parse(decodeURIComponent(location.hash.slice(5)));localStorage.setItem('mb-add',JSON.stringify([...JSON.parse(localStorage.getItem('mb-add')||'[]'),{...d,via:'url'}]))}catch(e){}history.replaceState(null,'',location.pathname+location.search)}
+  if(isIn()){const d=hashItem();history.replaceState(null,'',location.pathname+location.search);if(d)try{localStorage.setItem('mb-add',JSON.stringify([...JSON.parse(localStorage.getItem('mb-add')||'[]'),d]))}catch(e){}}
   authReturn();
   try{items=(await kvGet('items'))||[];tomb=(await kvGet('tomb'))||[];ucats=(await kvGet('cats'))||[];defc=normDef(await kvGet('defc'));theme=normT(await kvGet('theme'));links=(await kvGet('links'))||[]}catch(e){toast('Ce navigateur ne permet pas d’enregistrer tes fiches.')}
   await Promise.all([...new Set(items.filter(i=>i.img&&i.img.startsWith('h:')).map(i=>i.img.slice(2)))].map(async h=>{try{const b=await imgGet(h);if(b)URLS.set(h,URL.createObjectURL(b))}catch(e){}}));
