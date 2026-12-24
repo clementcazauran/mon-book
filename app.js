@@ -722,7 +722,9 @@ const extNext=async()=>{if(!extQ.length||extBusy)return;let same=false;
   extBusy=true;const d=extQ.shift();if(!same)open();const id=draft.id;
   try{
     try{if(typeof d.img==='string'&&d.img.startsWith('data:image/')){let b=await toBlob(d.img);if(d.kind==='short'&&d.shot)b=await cropShot(b);await photo(new File([b],'',{type:b.type}))}
-      else if(!same&&/^https?:/i.test(d.img||'')){const f=await fromUrl(d.img);if(f)await photo(f);else{draft.img=d.img;draft.colors=[];drawEd()}}}catch(e){}
+      else if(!same&&/^https?:/i.test(d.img||'')){let f=null;const y=d.kind==='short'&&ytId(d.link);// a Short's own vertical cover first, then the wide ones
+        for(const u of y?['oardefault','maxresdefault','hqdefault'].map(n=>`https://i.ytimg.com/vi/${y.id}/${n}.jpg`):[d.img])if((f=await fromUrl(u)))break;
+        if(f)await photo(f);else{draft.img=d.img;draft.colors=[];drawEd()}}}catch(e){}
     if(d.kind==='short'){
       if(!d.link)toast('Lien YouTube introuvable. Partage le Short depuis YouTube, ou colle son lien dans la fiche.');
       else if(same)toast('Photo remplacée par la nouvelle capture');
