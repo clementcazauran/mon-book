@@ -256,6 +256,7 @@ let cur=null,draft=null;
 $('fCat').onchange=()=>{const nw=$('fCat').value==='__new';$('ncW').hidden=!nw;if(nw){$('fNewCat').value='';$('fNewCat').focus()}};
 const drawEd=()=>{
   $('pz').innerHTML=draft.img?`<img src="${esc(src(draft))}" alt=""><span class="chg">Changer la photo</span>`:'<p><b style="color:var(--ink);font-weight:500">Ajouter une photo ou un GIF</b><br>Les couleurs seront détectées automatiquement</p>';
+  $('pz').insertAdjacentHTML('beforeend','<button type="button" class="chg pst" data-paste>Coller une photo</button>');
   const buy=!!draft.buy;$('fBuy').querySelectorAll('[data-fb]').forEach(b=>{const on=+b.dataset.fb===+buy;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)});
   $('fBuyW').style.display=buy?'':'none';
   $('fPr').innerHTML=['Sans prix',...PR].map((p,i)=>`<button type="button" class="pill${draft.price===i?' on':''}" data-fp="${i}" title="${['Prix pas encore connu','Moins de 50 €','50 à 150 €','150 à 500 €','Plus de 500 €'][i]}">${p}</button>`).join('');
@@ -265,9 +266,15 @@ const drawEd=()=>{
 const safe=u=>/^https?:\/\//i.test(u||'');
 const open=(it)=>{cur=it||null;draft=it?{...it,colors:[...it.colors],tags:[...it.tags]}:{id:'n'+Date.now(),cat:F.cat===NOCAT?'':F.cat||defCat(),name:'',brand:'',price:0,tags:[],link:'',note:'',colors:[],img:''};
   $('fName').value=draft.name;$('fBrand').value=draft.brand;fillCatSel();$('fCat').value=draft.cat;$('ncW').hidden=true;$('fNewCat').value='';$('fTags').value=draft.tags.join(', ');$('fLink').value=draft.link;$('fNote').value=draft.note;draft.buy=isBuy(draft)?1:0;$('fAmt').value=fmtAmt(draft.amt);drawEd();snap=edState();asked=false;closeSet(true);closeLk(true);const d=$('dlg');d.classList.remove('out');clearTimeout(edT);d.scrollTop=0;if(!d.open){d.show();document.body.classList.add('side');requestAnimationFrame(()=>setTrack(0,false))}};
-const photo=async f=>{if(!f||!f.type.startsWith('image/'))return;try{const r=await analyse(f);draft.img=await storeImg(r.img);draft.colors=r.colors;delete draft.ai;if(!$('fName').value)$('fName').value=f.name.replace(/\.[^.]+$/,'').replace(/[-_]+/g,' ');drawEd();if(!extBusy)suggestTags()}catch(e){toast('Impossible de lire cette photo. Essaie un JPG, un PNG ou un GIF.')}};
+const photo=async f=>{if(!f||!f.type.startsWith('image/'))return;try{const r=await analyse(f);draft.img=await storeImg(r.img);draft.colors=r.colors;delete draft.ai;if(!$('fName').value)$('fName').value=f.name.replace(/\.[^.]+$/,'').replace(/[-_]+/g,' ');drawEd();if(!extBusy)suggestTags();return true}catch(e){toast('Impossible de lire cette photo. Essaie un JPG, un PNG ou un GIF.')}};
 let fileMode='bulk';
-$('pz').onclick=()=>{fileMode='edit';$('file').click()};
+$('pz').onclick=e=>{if(e.target.closest('[data-paste]')){pasteImg();return}fileMode='edit';$('file').click()};
+// paste a copied photo into the open fiche: the button (phone) or Cmd/Ctrl+V
+const usePaste=async b=>{const id=draft.id;const ok=await photo(new File([b],'',{type:b.type}));if(ok&&draft.id===id)toast('Photo collée')};
+const pasteImg=async()=>{if(!navigator.clipboard||!navigator.clipboard.read){toast('Ce navigateur ne permet pas ce bouton. Utilise Cmd+V ou Ctrl+V.');return}
+  try{for(const it of await navigator.clipboard.read()){const t=it.types.find(t=>t.startsWith('image/')&&t!=='image/svg+xml');if(t){await usePaste(await it.getType(t));return}}toast('Aucune photo copiée. Copie une image, puis réessaie.')}
+  catch(e){toast(e&&e.name==='NotAllowedError'?'Collage non autorisé. Réessaie et accepte « Coller ».':'Aucune photo copiée. Copie une image, puis réessaie.')}};
+addEventListener('paste',e=>{if(!$('dlg').open||!e.clipboardData)return;const f=[...e.clipboardData.files].find(f=>f.type.startsWith('image/'));if(!f||(e.target.matches&&e.target.matches('input,textarea')&&e.clipboardData.getData('text/plain')))return;e.preventDefault();usePaste(f)});
 $('pz').ondragover=e=>{e.preventDefault()};
 $('pz').ondrop=e=>{e.preventDefault();e.stopPropagation();onDrop(e,'edit')};
 $('fPr').onclick=e=>{const b=e.target.closest('[data-fp]');if(!b)return;draft.price=+b.dataset.fp;if(tierOf(amtOf($('fAmt').value))!==draft.price)$('fAmt').value='';drawEd()};
@@ -699,20 +706,34 @@ const ytId=u=>{try{const x=new URL(u),h=x.hostname.replace(/^(www|m)\./,'');cons
 const dec=t=>{try{return decodeURIComponent(t)}catch(e){return t}};
 const shortOf=hash=>{const raw=hash.slice(7),i=raw.lastIndexOf('&img=');const y=ytId(dec(i<0?raw:raw.slice(0,i)).trim()),b=i<0?'':dec(raw.slice(i+5)).replace(/\s+/g,'');
   const img=b.length<4e6&&/^[A-Za-z0-9+/]{100,}={0,2}$/.test(b)?'data:image/jpeg;base64,'+b:'';
-  return {kind:'short',via:'url',shot:!!img,img:img||(y?`https://i.ytimg.com/vi/${y.id}/hqdefault.jpg`:''),link:y?y.short?`https://www.youtube.com/shorts/${y.id}`:`https://www.youtube.com/watch?v=${y.id}`:''}};
+  return {kind:'short',via:'url',shot:!!img,cut:!!b&&!img,img:img||(y?`https://i.ytimg.com/vi/${y.id}/hqdefault.jpg`:''),link:y?y.short?`https://www.youtube.com/shorts/${y.id}`:`https://www.youtube.com/watch?v=${y.id}`:''}};
 const hashItem=()=>{const h=location.hash;try{return h.startsWith('#short=')?shortOf(h):h.startsWith('#add=')?{...JSON.parse(decodeURIComponent(h.slice(5))),via:'url'}:null}catch(e){return null}};
 const isIn=()=>/^#(add|short)=/.test(location.hash);
 // drop the phone's status bar and the title and tabs at the bottom of the screenshot
 const cropShot=async b=>{const im=await createImageBitmap(b);if(im.height<im.width*1.6)return b;const y=Math.round(im.height*.07),h=Math.round(im.height*.73);const c=document.createElement('canvas');c.width=im.width;c.height=h;c.getContext('2d').drawImage(im,0,y,im.width,h,0,0,im.width,h);im.close&&im.close();return new Promise(ok=>c.toBlob(ok,'image/jpeg',.9))};
 const ytInfo=async link=>{try{const r=await fetch('https://www.youtube.com/oembed?format=json&url='+encodeURIComponent(link),{signal:AbortSignal.timeout(5000)});return r.ok?await r.json():null}catch(e){return null}};
 const extQ=[];let extT=null,extBusy=false;
-const extNext=async()=>{if(!extQ.length||$('dlg').open)return;const d=extQ.shift();open();extBusy=true;
-  try{if(typeof d.img==='string'&&d.img.startsWith('data:image/')){let b=await toBlob(d.img);if(d.kind==='short'&&d.shot)b=await cropShot(b);await photo(new File([b],'',{type:b.type}))}
-    else if(/^https?:/i.test(d.img||'')){const f=await fromUrl(d.img);if(f)await photo(f);else{draft.img=d.img;draft.colors=[];drawEd()}}}catch(e){}
-  if(d.kind==='short'){if(d.link){const y=await ytInfo(d.link);if(y){d.name=y.title;d.brand=y.author_name}}else toast('Lien YouTube introuvable. Copie le lien du Short avant de lancer le raccourci.')}
-  if(d.name)$('fName').value=String(d.name).slice(0,120);if(d.brand)$('fBrand').value=String(d.brand).slice(0,60);
-  if(/^https?:/i.test(d.link||''))$('fLink').value=d.link;const a=amtOf(d.price);if(a){draft.buy=1;draft.amt=a;draft.price=tierOf(a);$('fAmt').value=fmtAmt(a);drawEd()}
-  extBusy=false;suggestTags();
+// a second capture while a Short is still open: same Short = the photo is replaced, another Short = it takes over unless you changed something
+let shortAt=null;const edTxt=()=>JSON.stringify(['fName','fBrand','fCat','fLink','fNote'].map(k=>$(k).value).concat(draft.buy,$('fAmt').value));
+const extNext=async()=>{if(!extQ.length||extBusy)return;let same=false;
+  if($('dlg').open){const n=extQ[0],S=shortAt;if(n.kind!=='short'||cur||!S||S.id!==draft.id)return;
+    same=!!n.link&&n.link===S.link;if(!same&&edTxt()!==S.txt){if(!n.told){n.told=1;toast('Un autre Short attend. Enregistre ou ferme cette fiche pour l’ouvrir.')}return}}
+  extBusy=true;const d=extQ.shift();if(!same)open();const id=draft.id;
+  try{
+    try{if(typeof d.img==='string'&&d.img.startsWith('data:image/')){let b=await toBlob(d.img);if(d.kind==='short'&&d.shot)b=await cropShot(b);await photo(new File([b],'',{type:b.type}))}
+      else if(!same&&/^https?:/i.test(d.img||'')){const f=await fromUrl(d.img);if(f)await photo(f);else{draft.img=d.img;draft.colors=[];drawEd()}}}catch(e){}
+    if(d.kind==='short'){
+      if(!d.link)toast('Lien YouTube introuvable. Copie le lien du Short avant de lancer le raccourci.');
+      else if(d.cut)toast('Capture incomplète. Dans le raccourci, à « Encoder en base64 », mets les sauts de ligne sur Aucun.');
+      else if(!d.shot)toast('Aucune capture reçue. La photo est la couverture du Short.');
+      else if(same)toast('Photo remplacée par la nouvelle capture');
+      if(d.link&&!same){const y=await ytInfo(d.link);if(y){d.name=y.title;d.brand=y.author_name}}}
+    if(same||!$('dlg').open||draft.id!==id)return;
+    if(d.name)$('fName').value=String(d.name).slice(0,120);if(d.brand)$('fBrand').value=String(d.brand).slice(0,60);
+    if(/^https?:/i.test(d.link||''))$('fLink').value=d.link;const a=amtOf(d.price);if(a){draft.buy=1;draft.amt=a;draft.price=tierOf(a);$('fAmt').value=fmtAmt(a);drawEd()}
+    shortAt=d.kind==='short'?{id,link:d.link,txt:edTxt()}:null;
+  }finally{extBusy=false}
+  suggestTags();
   window.postMessage({type:'monbook-added'},location.origin)};
 addEventListener('message',e=>{if(e.source!==window||!e.data)return;
   if(e.data.type==='monbook-ping')window.postMessage({type:'monbook-ready'},location.origin);
@@ -721,7 +742,7 @@ addEventListener('message',e=>{if(e.source!==window||!e.data)return;
 addEventListener('hashchange',()=>{if(!isIn())return;const d=hashItem();history.replaceState(null,'',location.pathname+location.search);if(d)window.postMessage({type:'monbook-add',item:d},location.origin)});
 // ---- start ----
 (async()=>{
-  if(isIn()){const d=hashItem();history.replaceState(null,'',location.pathname+location.search);if(d)try{localStorage.setItem('mb-add',JSON.stringify([...JSON.parse(localStorage.getItem('mb-add')||'[]'),d]))}catch(e){}}
+  if(isIn()){const d=hashItem();history.replaceState(null,'',location.pathname+location.search);if(d)try{localStorage.setItem('mb-add',JSON.stringify([...JSON.parse(localStorage.getItem('mb-add')||'[]').filter(x=>!(d.kind==='short'&&x.kind==='short'&&x.link===d.link)),d]))}catch(e){}}
   authReturn();
   try{items=(await kvGet('items'))||[];tomb=(await kvGet('tomb'))||[];ucats=(await kvGet('cats'))||[];defc=normDef(await kvGet('defc'));theme=normT(await kvGet('theme'));links=(await kvGet('links'))||[]}catch(e){toast('Ce navigateur ne permet pas d’enregistrer tes fiches.')}
   await Promise.all([...new Set(items.filter(i=>i.img&&i.img.startsWith('h:')).map(i=>i.img.slice(2)))].map(async h=>{try{const b=await imgGet(h);if(b)URLS.set(h,URL.createObjectURL(b))}catch(e){}}));

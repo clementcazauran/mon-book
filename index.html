@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
-<script src="boot.js?v=64"></script>
+<script src="boot.js?v=65"></script>
 <title>Mon book</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -210,6 +210,8 @@ body.side main{margin-right:440px}
 .btn.d{color:#ff8a75;border-color:#ff8a7544}
 .ft{font:600 26px/1.05 "Schibsted Grotesk",sans-serif;letter-spacing:-.025em;margin:0}
 .chg{position:absolute;left:12px;bottom:12px;background:#000b;color:#fff;border-radius:6px;padding:6px 10px;font-size:13px}
+.pst{left:auto;right:12px;border:0;font-family:inherit;line-height:inherit;cursor:pointer}
+.pst::after{content:'';position:absolute;inset:-8px}
 .lk{color:var(--ink);font-size:13px;overflow-wrap:anywhere}
 .meta{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
 .meta span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -412,6 +414,6 @@ body.side main{margin-right:0}
 </dialog>
 <input type="file" id="imFile" accept=".json,application/json" hidden>
 <datalist id="brands"></datalist>
-<script src="app.js?v=64"></script>
+<script src="app.js?v=65"></script>
 </body>
 </html>
