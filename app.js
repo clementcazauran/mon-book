@@ -791,9 +791,23 @@ $('lkF').addEventListener('submit',e=>{e.preventDefault();const url=normUrl($('l
   if(lkEd){const l=links.find(x=>x.id===lkEd);if(l)Object.assign(l,{url,name,note,u})}
   else{if(links.some(l=>l.url===url)){toast('Ce lien est déjà dans ta liste.');return}sortLinks();links.unshift({id:'k'+u,url,name,note,u,o:links.length?links[0].o-1:0})}
   save();lkReset()});
-$('pg').addEventListener('scroll',e=>{const t=e.target;if(!t.classList||!t.classList.contains('panel'))return;const y=t.scrollTop,d=y-(t._y||0);t._y=y;if(Math.abs(d)<6||pk||$('lnk').open)return;$('tabs').classList.toggle('hide',d>0&&y>80)},true);
+$('pg').addEventListener('scroll',e=>{const t=e.target;if(!t.classList||!t.classList.contains('panel'))return;const y=t.scrollTop,d=y-(t._y||0);t._y=y;if(Math.abs(d)<6||pk||$('lnk').open)return;$('tabs').classList.toggle('hide',d>0&&y>80);if(d<0)barShow();else if(y>80)barHide()},true);
 // on a phone the filters live in the bottom bar, within thumb reach
 const PHONE=matchMedia('(max-width:760px)');
+// phone: the top bar leaves after 4 s, or as soon as the wall is scrolled down.
+// It comes back on a scroll up, a pull down, a tap at the top, keyboard focus, or when the app is reopened.
+const BAR=document.querySelector('.bar'),BAR_MS=4000;let barT;
+const barHide=()=>{clearTimeout(barT);if(!PHONE.matches){BAR.classList.remove('gone');return}
+  collapse();if(pk||$('q').value||document.activeElement===$('q')||srch.classList.contains('open')||!items.length||BAR.querySelector(':focus-visible')){barT=setTimeout(barHide,BAR_MS);return}
+  BAR.classList.add('gone')};
+const barShow=()=>{BAR.classList.remove('gone');clearTimeout(barT);if(PHONE.matches)barT=setTimeout(barHide,BAR_MS)};
+PHONE.addEventListener('change',barShow);BAR.addEventListener('focusin',barShow);BAR.addEventListener('pointerdown',barShow);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)barShow()});
+let pull=null;
+$('pg').addEventListener('touchstart',e=>{const p=e.target.closest('.panel'),t=e.touches[0];pull=e.touches.length===1&&p&&p.scrollTop<=0?{x:t.clientX,y:t.clientY}:null},{passive:true});
+$('pg').addEventListener('touchmove',e=>{if(!pull)return;const t=e.touches[0],dy=t.clientY-pull.y;if(dy>12&&dy>Math.abs(t.clientX-pull.x)){pull=null;barShow()}},{passive:true});
+$('pg').addEventListener('click',e=>{if(BAR.classList.contains('gone')&&e.clientY<BAR.offsetHeight&&!e.target.closest('.card'))barShow()});
+barShow();
 const placeFl=()=>{const to=PHONE.matches?$('tfl'):$('fl');if(PHONE.matches)$('tabs').appendChild($('addBtn'));else $('pop').before($('addBtn'));if(['ddCat','ddCol','ddPr','tgInsp'].every(id=>$(id).parentElement===to))return;closePop(false);for(const id of ['ddCat','ddCol','ddPr','tgInsp'])to.appendChild($(id))};
 placeFl();PHONE.addEventListener('change',placeFl);
 // on a phone an open panel covers the wall: what is behind can't be reached
