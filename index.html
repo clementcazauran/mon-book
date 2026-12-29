@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
-<script src="boot.js?v=74"></script>
+<script src="boot.js?v=75"></script>
 <title>Mon book</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -271,7 +271,7 @@ body.side main{margin-right:440px}
 .lr .ib{flex:none;width:38px;height:38px;border-color:transparent}.lr .ib:hover{border-color:var(--ln)}
 .lr.ed{background:color-mix(in srgb,var(--acc) 10%,transparent)}
 .opt .lki{display:inline-grid;color:var(--mut)}
-.tabs{display:none}
+.tabs,.tabh{display:none}
 @media(max-width:760px){
 #lkBtn{display:none}
 .tabs{display:flex;position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9;padding:4px;gap:2px;border-radius:999px;background:color-mix(in srgb,var(--sf) 88%,transparent);border:1px solid var(--ln);box-shadow:0 10px 28px #0007;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);transition:transform .28s cubic-bezier(.22,1,.36,1),opacity .28s}
@@ -319,7 +319,7 @@ body:has(#dlg[open]) .tabs,body:has(#set[open]) .tabs{display:none}
 .pop{width:220px}
 .panel{padding:10px 16px calc(40px + env(safe-area-inset-bottom))}
 .panel{padding-top:calc(var(--barh,66px) + 10px)!important}
-/* the top bar slips away when idle. Only its surface and its two buttons move: the filter menus live in it and stay usable */
+/* the top bar slips away on a scroll down. Only its surface and its two buttons move: the filter menus live in it and stay usable */
 .bar{position:fixed;background:none;border-color:transparent}
 .bar::before{content:'';position:absolute;inset:0 0 -1px;z-index:-1;background:var(--bg);border-bottom:1px solid var(--ln)}
 .bar::before,.bar .fl,.bar .sy{transition:transform .42s cubic-bezier(.22,1,.36,1),opacity .3s,background-color .35s,border-color .35s}
@@ -343,7 +343,11 @@ body.side main{margin-right:0}
 .fm{gap:10px;padding:16px}
 /* one-handed: the menu is a vertical rail on the right edge, low, under the thumb; + sits at the bottom */
 .tabs{left:auto;right:calc(10px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));transform:none;flex-direction:column;align-items:center;border-radius:27px}
-.tabs.hide{transform:translateX(calc(100% + 30px))}
+.tabs.hide{transform:translateX(calc(100% + 30px));pointer-events:none}
+.tabh{display:block;position:fixed;right:0;bottom:calc(136px + env(safe-area-inset-bottom));z-index:8;width:22px;height:96px;padding:0;border:0;background:none;opacity:0;pointer-events:none;transition:opacity .2s}
+.tabh::before{content:'';position:absolute;right:5px;top:24px;width:5px;height:48px;border-radius:3px;background:var(--ink);box-shadow:0 0 0 1px color-mix(in srgb,var(--bg) 60%,transparent)}
+.tabs.hide~.tabh{opacity:.8;pointer-events:auto;transition:opacity .3s .2s}
+body:has(#dlg[open]) .tabh,body:has(#set[open]) .tabh{display:none}
 .tfl{flex-direction:column}
 .tsep{width:auto;height:1px;align-self:stretch;margin:3px 7px}
 .tabs .tb{width:44px;height:44px;padding:0;justify-content:center;font-size:0;gap:0}
@@ -390,6 +394,7 @@ body:has(dialog[open]) .toast{max-width:calc(100% - 24px)}
 <div class="cf" id="cf"></div>
 <div class="drop" id="drop">Dépose tes photos pour créer des fiches</div>
 <nav class="tabs" id="tabs" aria-label="Affichage et filtres"><div class="tfl" id="tfl"></div><i class="tsep" aria-hidden="true"></i><button type="button" class="tb" id="tbL" aria-label="Liens utiles" title="Liens utiles"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>Liens</button></nav>
+<button type="button" class="tabh" id="tabH" aria-label="Afficher les filtres et l’ajout"></button>
 <p class="vh" id="say" role="status"></p>
 <div class="toast" id="toast"><span id="tmsg"></span><button id="tundo">Annuler</button></div>
 <dialog id="dlg" aria-label="Fiche"><div class="edh"><button type="button" class="ib" id="fBack" aria-label="Fermer" title="Fermer (Échap)"><svg class="m" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg><svg class="d" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button><div class="eda"><button type="button" class="ib dl" id="fDel" aria-label="Supprimer la fiche" title="Supprimer la fiche"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button><button type="submit" form="form" class="ib p" id="fSave" aria-label="Enregistrer" title="Enregistrer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg></button></div></div><form class="ed" id="form" method="dialog">
@@ -452,6 +457,6 @@ body:has(dialog[open]) .toast{max-width:calc(100% - 24px)}
 </dialog>
 <input type="file" id="imFile" accept=".json,application/json" hidden>
 <datalist id="brands"></datalist>
-<script src="app.js?v=74"></script>
+<script src="app.js?v=75"></script>
 </body>
 </html>

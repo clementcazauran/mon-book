@@ -791,23 +791,28 @@ $('lkF').addEventListener('submit',e=>{e.preventDefault();const url=normUrl($('l
   if(lkEd){const l=links.find(x=>x.id===lkEd);if(l)Object.assign(l,{url,name,note,u})}
   else{if(links.some(l=>l.url===url)){toast('Ce lien est déjà dans ta liste.');return}sortLinks();links.unshift({id:'k'+u,url,name,note,u,o:links.length?links[0].o-1:0})}
   save();lkReset()});
-$('pg').addEventListener('scroll',e=>{const t=e.target;if(!t.classList||!t.classList.contains('panel'))return;const y=t.scrollTop,d=y-(t._y||0);t._y=y;if(Math.abs(d)<6||pk||$('lnk').open)return;$('tabs').classList.toggle('hide',d>0&&y>80);if(d<0)barShow();else if(y>80)barHide()},true);
+$('pg').addEventListener('scroll',e=>{const t=e.target;if(!t.classList||!t.classList.contains('panel'))return;const y=t.scrollTop,d=y-(t._y||0);t._y=y;if(d<0&&y<=0){upShow();return}if(Math.abs(d)<6||pk||$('lnk').open)return;if(d<0)upShow();else if(y>80){barHide();railHide()}},true);
 // on a phone the filters live in the bottom bar, within thumb reach
 const PHONE=matchMedia('(max-width:760px)');
-// phone: the top bar leaves after 4 s, or as soon as the wall is scrolled down.
-// It comes back on a scroll up, a pull down, a tap at the top, keyboard focus, or when the app is reopened.
-const BAR=document.querySelector('.bar'),BAR_MS=4000;let barT;
-const barHide=()=>{clearTimeout(barT);if(!PHONE.matches){BAR.classList.remove('gone');return}
-  collapse();if(pk||$('q').value||document.activeElement===$('q')||srch.classList.contains('open')||!items.length||BAR.querySelector(':focus-visible')){barT=setTimeout(barHide,BAR_MS);return}
-  BAR.classList.add('gone')};
-const barShow=()=>{BAR.classList.remove('gone');clearTimeout(barT);if(PHONE.matches)barT=setTimeout(barHide,BAR_MS)};
-PHONE.addEventListener('change',barShow);BAR.addEventListener('focusin',barShow);BAR.addEventListener('pointerdown',barShow);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)barShow()});
+// phone: the top bar leaves when the wall is scrolled down and returns on a scroll up. A search in progress keeps it.
+const BAR=document.querySelector('.bar');
+const barShow=()=>BAR.classList.remove('gone');
+const barHide=()=>{collapse();if(PHONE.matches&&!pk&&!$('q').value&&document.activeElement!==$('q')&&!srch.classList.contains('open')&&!BAR.querySelector(':focus-visible'))BAR.classList.add('gone')};
+BAR.addEventListener('focusin',barShow);
+// phone: the icon rail leaves on a scroll down too, and by itself after 4 s without use. A slim handle stays at the edge to call it back.
+const RAIL=$('tabs'),RAIL_MS=4000;let railT,railOn=false;
+const railShow=()=>{RAIL.classList.remove('hide');clearTimeout(railT);if(PHONE.matches)railT=setTimeout(railIdle,RAIL_MS)};
+const railHide=()=>{clearTimeout(railT);RAIL.classList.add('hide')};
+const railIdle=()=>{if(pk||cfHold||railOn||!items.length||['lnk','dlg','set'].some(d=>$(d).open)||RAIL.querySelector(':focus-visible'))railShow();else railHide()};
+RAIL.addEventListener('focusin',railShow);RAIL.addEventListener('pointerdown',()=>{railOn=true;railShow()});
+for(const ev of ['pointerup','pointercancel'])addEventListener(ev,()=>{if(railOn){railOn=false;railShow()}});
+$('tabH').onclick=railShow;
+const upShow=()=>{barShow();railShow()};
+PHONE.addEventListener('change',upShow);document.addEventListener('visibilitychange',()=>{if(!document.hidden)upShow()});
 let pull=null;
 $('pg').addEventListener('touchstart',e=>{const p=e.target.closest('.panel'),t=e.touches[0];pull=e.touches.length===1&&p&&p.scrollTop<=0?{x:t.clientX,y:t.clientY}:null},{passive:true});
-$('pg').addEventListener('touchmove',e=>{if(!pull)return;const t=e.touches[0],dy=t.clientY-pull.y;if(dy>12&&dy>Math.abs(t.clientX-pull.x)){pull=null;barShow()}},{passive:true});
-$('pg').addEventListener('click',e=>{if(BAR.classList.contains('gone')&&e.clientY<BAR.offsetHeight&&!e.target.closest('.card'))barShow()});
-barShow();
+$('pg').addEventListener('touchmove',e=>{if(!pull)return;const t=e.touches[0],dy=t.clientY-pull.y;if(dy>12&&dy>Math.abs(t.clientX-pull.x)){pull=null;upShow()}},{passive:true});
+upShow();
 const placeFl=()=>{const to=PHONE.matches?$('tfl'):$('fl');if(PHONE.matches)$('tabs').appendChild($('addBtn'));else $('pop').before($('addBtn'));if(['ddCat','ddCol','ddPr','tgInsp'].every(id=>$(id).parentElement===to))return;closePop(false);for(const id of ['ddCat','ddCol','ddPr','tgInsp'])to.appendChild($(id))};
 placeFl();PHONE.addEventListener('change',placeFl);
 // on a phone an open panel covers the wall: what is behind can't be reached
@@ -819,7 +824,7 @@ $('lkL').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   if(b.dataset.lkd){const i=links.findIndex(x=>x.id===b.dataset.lkd);if(i<0)return;const [gone]=links.splice(i,1);tomb=tomb.filter(t=>t.id!==gone.id);tomb.push({id:gone.id,u:Date.now()});if(lkEd===gone.id)lkReset();save();drawLinks();
     toast('Lien supprimé',()=>{tomb=tomb.filter(t=>t.id!==gone.id);links.splice(Math.min(i,links.length),0,{...gone,u:Date.now()});save();drawLinks()})}});
 // phone: over the links the rail keeps only the link button (lit, tap to go back) and + (adds a link)
-const setTabs=l=>{$('tabs').classList.remove('hide');$('tabs').classList.toggle('lk',l);$('tbL').classList.toggle('on',l);$('tbL').setAttribute('aria-pressed',l);
+const setTabs=l=>{railShow();$('tabs').classList.toggle('lk',l);$('tbL').classList.toggle('on',l);$('tbL').setAttribute('aria-pressed',l);
   $('addBtn').setAttribute('aria-label',l&&PHONE.matches?'Ajouter un lien':'Ajouter une fiche');if(l){closePop();$('cf').classList.remove('show')}};
 const addLinkExt=d=>{const url=normUrl(d&&d.url);if(!url)return;openLk();
   if(d.via==='url'){lkEd=null;$('lkU').value=url;$('lkN').value=String(d.name||'').replace(/\s+/g,' ').trim().slice(0,80);$('lkD').value='';$('lkOk').textContent='Ajouter le lien';lkShow();$('lkOk').focus();toast('Vérifie ce lien avant de l’ajouter.');return}
