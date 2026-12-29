@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
-<script src="boot.js?v=76"></script>
+<script src="boot.js?v=77"></script>
 <title>Mon book</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -344,9 +344,9 @@ body.side main{margin-right:0}
 /* one-handed: the menu is a vertical rail on the right edge, low, under the thumb; + sits at the bottom */
 .tabs{left:auto;right:calc(10px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));transform:none;flex-direction:column;align-items:center;border-radius:27px}
 .tabs.hide{transform:translateX(calc(100% + 30px));pointer-events:none}
-/* the hidden rail leaves a fade of the background colour at the edge. It never takes a tap: the swipe on it is read by the wall */
-.tabh{display:block;position:fixed;right:0;bottom:0;z-index:4;width:88px;height:min(430px,60vh);padding:0;border:0;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .2s,visibility 0s .2s;background:linear-gradient(to left,var(--bg),color-mix(in srgb,var(--bg) 80%,transparent) 14%,color-mix(in srgb,var(--bg) 48%,transparent) 36%,color-mix(in srgb,var(--bg) 18%,transparent) 66%,transparent);-webkit-mask:linear-gradient(to top,#000 62%,transparent);mask:linear-gradient(to top,#000 62%,transparent)}
-.tabs.hide~.tabh{opacity:1;visibility:visible;transition:opacity .35s .1s}
+/* while the rail is hidden, this invisible zone marks where a swipe to the left calls it back. It never takes a tap */
+.tabh{display:block;position:fixed;right:0;bottom:0;z-index:4;width:88px;height:min(430px,60vh);padding:0;border:0;background:none;visibility:hidden;pointer-events:none}
+.tabs.hide~.tabh{visibility:visible}
 body:has(#dlg[open]) .tabh,body:has(#set[open]) .tabh{display:none}
 .tfl{flex-direction:column}
 .tsep{width:auto;height:1px;align-self:stretch;margin:3px 7px}
@@ -457,6 +457,6 @@ body:has(dialog[open]) .toast{max-width:calc(100% - 24px)}
 </dialog>
 <input type="file" id="imFile" accept=".json,application/json" hidden>
 <datalist id="brands"></datalist>
-<script src="app.js?v=76"></script>
+<script src="app.js?v=77"></script>
 </body>
 </html>
