@@ -167,11 +167,11 @@ const stepCat=d=>goTo(idx+d);
 const resist=(dx)=>{const d=dx<0?1:-1;return (idx+d<0||idx+d>=ORDER.length)?dx*.25:dx};
 // touch
 let drag=null;
-$('pg').addEventListener('touchstart',e=>{if(e.touches.length>1)return;near();drag={x:e.touches[0].clientX,y:e.touches[0].clientY,dx:0,lock:null,t:performance.now()}},{passive:true});
+$('pg').addEventListener('touchstart',e=>{if(e.touches.length>1)return;near();drag={x:e.touches[0].clientX,y:e.touches[0].clientY,dx:0,lock:null,t:performance.now(),edge:onFade(e.touches[0])}},{passive:true});
 $('pg').addEventListener('touchmove',e=>{if(!drag)return;const dx=e.touches[0].clientX-drag.x,dy=e.touches[0].clientY-drag.y;
-  if(!drag.lock&&(Math.abs(dx)>6||Math.abs(dy)>6))drag.lock=Math.abs(dx)>Math.abs(dy)?'h':'v';
-  if(drag.lock!=='h')return;if(e.cancelable)e.preventDefault();drag.dx=dx;setTrack(resist(dx),false)},{passive:false});
-const endDrag=()=>{if(!drag)return;const {dx,lock,t}=drag;drag=null;if(lock!=='h')return;const v=Math.abs(dx)/Math.max(1,performance.now()-t);
+  if(!drag.lock&&(Math.abs(dx)>6||Math.abs(dy)>6)){drag.lock=Math.abs(dx)>Math.abs(dy)?'h':'v';if(dx>0)drag.edge=false}
+  if(drag.lock!=='h')return;if(e.cancelable)e.preventDefault();drag.dx=dx;if(drag.edge){railPull(dx);return}setTrack(resist(dx),false)},{passive:false});
+const endDrag=()=>{if(!drag)return;const {dx,lock,t,edge}=drag;drag=null;if(lock!=='h')return;if(edge){railDrop(dx<-24);return}const v=Math.abs(dx)/Math.max(1,performance.now()-t);
   if(Math.abs(dx)>pw_()*.22||(v>.35&&Math.abs(dx)>24))stepCat(dx<0?1:-1);else setTrack(0,true)};
 $('pg').addEventListener('touchend',endDrag,{passive:true});$('pg').addEventListener('touchcancel',endDrag,{passive:true});
 // trackpad: follow the fingers, commit past 22% of the width, then ignore the rest of that gesture's momentum
@@ -199,7 +199,7 @@ const zStep=(dir,x,y)=>{// dir +1 = closer (bigger fiches), -1 = further
   zApply();tick();if(c&&pnl)pnl.scrollTop+=c.getBoundingClientRect().top-y0;
   try{localStorage.setItem('mb-zm',zm);localStorage.setItem('mb-zd',zd)}catch(e){}};
 let pin=null;const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
-$('pg').addEventListener('touchstart',e=>{if(e.touches.length!==2)return;drag=null;setTrack(0,false);pin={d:dist(e.touches)}},{passive:true});
+$('pg').addEventListener('touchstart',e=>{if(e.touches.length!==2)return;if(drag&&drag.edge)railDrop(false);drag=null;setTrack(0,false);pin={d:dist(e.touches)}},{passive:true});
 $('pg').addEventListener('touchmove',e=>{if(!pin||e.touches.length!==2)return;if(e.cancelable)e.preventDefault();const d=dist(e.touches),r=d/pin.d;
   const x=(e.touches[0].clientX+e.touches[1].clientX)/2,y=(e.touches[0].clientY+e.touches[1].clientY)/2;
   if(r>1.35){zStep(1,x,y);pin.d=d}else if(r<.74){zStep(-1,x,y);pin.d=d}},{passive:false});
@@ -799,7 +799,7 @@ const BAR=document.querySelector('.bar');
 const barShow=()=>BAR.classList.remove('gone');
 const barHide=()=>{collapse();if(PHONE.matches&&!pk&&!$('q').value&&document.activeElement!==$('q')&&!srch.classList.contains('open')&&!BAR.querySelector(':focus-visible'))BAR.classList.add('gone')};
 BAR.addEventListener('focusin',barShow);
-// phone: the icon rail leaves on a scroll down too, and by itself after 4 s without use. A slim handle stays at the edge to call it back.
+// phone: the icon rail leaves on a scroll down too, and by itself after 4 s without use. A fade stays at the edge: a swipe to the left on it pulls the rail back in.
 const RAIL=$('tabs'),RAIL_MS=4000;let railT,railOn=false;
 const railShow=()=>{RAIL.classList.remove('hide');clearTimeout(railT);if(PHONE.matches)railT=setTimeout(railIdle,RAIL_MS)};
 const railHide=()=>{clearTimeout(railT);RAIL.classList.add('hide')};
@@ -807,6 +807,9 @@ const railIdle=()=>{if(pk||cfHold||railOn||!items.length||['lnk','dlg','set'].so
 RAIL.addEventListener('focusin',railShow);RAIL.addEventListener('pointerdown',()=>{railOn=true;railShow()});
 for(const ev of ['pointerup','pointercancel'])addEventListener(ev,()=>{if(railOn){railOn=false;railShow()}});
 $('tabH').onclick=railShow;
+const onFade=t=>{if(!PHONE.matches||!RAIL.classList.contains('hide'))return false;const r=$('tabH').getBoundingClientRect();return t.clientX>=r.left&&t.clientY>=r.top};
+const railPull=dx=>{const w=RAIL.offsetWidth+30,x=Math.min(w,Math.max(0,w+dx*1.3));RAIL.style.transition='none';RAIL.style.transform=`translateX(${x}px)`;RAIL.style.opacity=1-x/w};
+const railDrop=ok=>{RAIL.style.transition=RAIL.style.transform=RAIL.style.opacity='';if(ok)railShow()};
 const upShow=()=>{barShow();railShow()};
 PHONE.addEventListener('change',upShow);document.addEventListener('visibilitychange',()=>{if(!document.hidden)upShow()});
 let pull=null;
