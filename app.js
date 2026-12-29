@@ -33,7 +33,12 @@ const URLS=new Map();
 const src=it=>!it.img?'':it.img.startsWith('h:')?(URLS.get(it.img.slice(2))||''):it.img;
 const toBlob=d=>fetch(d).then(r=>r.blob());
 const hashOf=async b=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',await b.arrayBuffer()))].slice(0,12).map(x=>x.toString(16).padStart(2,'0')).join('');
-const storeImg=async b=>{const h=await hashOf(b);await imgPut(h,b);if(!URLS.has(h))URLS.set(h,URL.createObjectURL(b));return 'h:'+h};
+// photos are kept at up to 1200 px (synced); the wall draws a 500 px copy made on each device ('t:<hash>', never synced)
+const THUMB=new Map(),thumb=it=>it.img&&it.img.startsWith('h:')&&THUMB.get(it.img.slice(2))||src(it);
+const fit=(im,w,h,max)=>{const k=Math.min(1,max/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*k));c.height=Math.max(1,Math.round(h*k));const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(im,0,0,c.width,c.height);return c};
+const mkThumb=async(h,b)=>{if(THUMB.has(h)||b.type==='image/gif')return;try{const im=await createImageBitmap(b),big=Math.max(im.width,im.height)>640,c=big&&fit(im,im.width,im.height,500);im.close&&im.close();if(!c)return;
+  const t=await new Promise(ok=>c.toBlob(ok,'image/jpeg',.82));if(!t)return;THUMB.set(h,URL.createObjectURL(t));await imgPut('t:'+h,t)}catch(e){}};
+const storeImg=async b=>{const h=await hashOf(b);await imgPut(h,b);await mkThumb(h,b);if(!URLS.has(h))URLS.set(h,URL.createObjectURL(b));return 'h:'+h};
 let warned=false;
 const save=()=>{Promise.all([kvSet('items',items),kvSet('tomb',tomb),kvSet('cats',ucats),kvSet('defc',defc),kvSet('theme',theme),kvSet('links',links)]).catch(()=>{if(!warned){warned=true;toast('Impossible d’enregistrer sur cet appareil. Libère de la place puis réessaie.')}});schedule();return true};
 
@@ -65,29 +70,34 @@ const putWall=(w,want)=>{const keys=new Set(want.map(x=>x[0]));const off=w._off|
 // only the category on screen can be reached with the keyboard or a screen reader
 const syncInert=()=>{[...$('trk').children].forEach((s,k)=>{s.inert=k!==idx})};
 const cardEl=(id,p=$('trk').children[idx])=>p&&[...p.querySelectorAll('.card')].find(e=>e.dataset.id===id);
-let wallSig='';
+// only the category on screen and its neighbours are drawn; the others when you get there
+let wallSig='',wallGen=0,wallOf=null,nearT;
+const fill=k=>{const p=$('trk').children[k];if(!p||!wallOf||p._g===wallGen)return;p._g=wallGen;const y=p._s===wallSig?p.scrollTop:0;p._s=wallSig;putWall(p.firstElementChild,wallOf(p._c));if(p.scrollTop!==y)p.scrollTop=y};
+const near=()=>{fill(idx);fill(idx-1);fill(idx+1)};
 const render=()=>{
   applyTheme();syncCats();renderBar();if($('set').open)drawCats();
   const card=(it,pc)=>{
-    const im=src(it);return `<div class="card ${im?'pic':'txt'}" data-id="${esc(it.id)}" role="button" tabindex="0" aria-label="${esc(it.name)}">${im?`<img src="${esc(im)}" alt="">`:''}<div class="cb"><div class="ct"><div class="top"><div class="nm">${esc(it.name)}</div></div><div class="meta"><span>${esc(it.brand&&it.brand!==it.name?it.brand:pc?'':it.cat||'Sans catégorie')}</span></div></div>${safe(it.link)?`<a class="go" href="${esc(it.link)}" target="_blank" rel="noopener" aria-label="Ouvrir le site de ${esc(it.brand||it.name)}" title="Ouvrir le site"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>`:''}</div></div>`};
+    const im=thumb(it);return `<div class="card ${im?'pic':'txt'}" data-id="${esc(it.id)}">${im?`<img src="${esc(im)}" alt="" decoding="async">`:''}<div class="cb"><div class="ct"><div class="top"><div class="nm"><button type="button" class="op">${esc(it.name)}</button></div></div><div class="meta"><span>${esc(it.brand&&it.brand!==it.name?it.brand:pc?'':it.cat||'Sans catégorie')}</span></div></div>${safe(it.link)?`<a class="go" href="${esc(it.link)}" target="_blank" rel="noopener" aria-label="Ouvrir le site de ${esc(it.brand||it.name)}" title="Ouvrir le site"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>`:''}</div></div>`};
   const filt=F.cols.size||F.pr.size||F.ty;
   const empty=c=>!items.length?`<div class="empty">Ton book est vide sur cet appareil. Ajoute une fiche, ou connecte Google Drive pour retrouver celles de tes autres appareils.<br><button class="btn" id="addEmpty">Ajouter une fiche</button> <button class="btn" id="syEmpty">Connecter Google Drive</button></div>`
     :F.q?`<div class="empty">Rien ne correspond à « ${esc(F.q)} »${filt?' avec ces filtres':''}.<br><button class="btn" id="${filt?'clr':'clrQ'}">${filt?'Tout effacer':'Effacer la recherche'}</button></div>`
     :filt?`<div class="empty">Aucune fiche ne correspond à ces filtres.<br><button class="btn" id="clr">Effacer les filtres</button></div>`
     :`<div class="empty">Aucune fiche dans cette catégorie pour l’instant.<br><button class="btn" id="addEmpty">Ajouter une fiche</button></div>`;
   const base=items.filter(i=>match(i,'cat'));if(ordMode()==='shuf')base.sort((a,b)=>rankOf(a)-rankOf(b));
-  const trk=$('trk'),sig=JSON.stringify([F.q,[...F.cols],[...F.pr],F.ty,ordMode()]),keep=sig===wallSig;wallSig=sig;
-  const f=document.activeElement,fc=trk.contains(f)?f.closest('.card'):null,fp=fc&&fc.closest('.panel'),go=fc&&f!==fc;
-  const had=new Map([...trk.children].map(p=>[p._c,p]));
-  const ps=ORDER.map((c,k)=>{let p=had.get(c);had.delete(c);if(!p){p=document.createElement('section');p.className='panel';p._c=c;p.setAttribute('aria-label',catLbl(c));p.innerHTML='<div class="wall"></div>'}
-    p.dataset.k=k;const l=!c?base:c===NOCAT?base.filter(i=>!i.cat):base.filter(i=>i.cat===c);
-    const y=p.scrollTop;putWall(p.firstElementChild,l.length?l.map(it=>['c'+it.id,card(it,c)]):[['empty',empty(c)]]);return [p,keep?y:0]});
-  had.forEach(p=>p.remove());ps.forEach(([p],k)=>{if(trk.children[k]!==p)trk.insertBefore(p,trk.children[k]||null)});
-  ps.forEach(([p,y])=>{if(p.scrollTop!==y)p.scrollTop=y});syncInert();
-  if(fc&&document.activeElement!==f){const c=cardEl(fc.dataset.id,fp),t=c&&go?c.querySelector('.go')||c:c;if(t)t.focus({preventScroll:true})}
+  wallSig=JSON.stringify([F.q,[...F.cols],[...F.pr],F.ty,ordMode()]);wallGen++;
+  wallOf=c=>{const l=!c?base:c===NOCAT?base.filter(i=>!i.cat):base.filter(i=>i.cat===c);return l.length?l.map(it=>['c'+it.id,card(it,c)]):[['empty',empty(c)]]};
+  const trk=$('trk'),f=document.activeElement,fc=trk.contains(f)?f.closest('.card'):null,fp=fc&&fc.closest('.panel'),go=fc&&f.classList.contains('go');
+  const had=new Map([...trk.children].map(p=>[p._c,p])),tops=new Map([...trk.children].map(p=>[p,p.scrollTop]));
+  const ps=ORDER.map((c,k)=>{let p=had.get(c);had.delete(c);if(!p){p=document.createElement('section');p.className='panel';p._c=c;p.setAttribute('aria-label',catLbl(c));p.innerHTML='<div class="wall"></div>'}p.dataset.k=k;return p});
+  had.forEach(p=>p.remove());ps.forEach((p,k)=>{if(trk.children[k]!==p){trk.insertBefore(p,trk.children[k]||null);if(tops.get(p))p.scrollTop=tops.get(p)}});
+  near();syncInert();
+  if(fc&&document.activeElement!==f){const c=cardEl(fc.dataset.id,fp),t=c&&(go&&c.querySelector('.go')||c.querySelector('.op'));if(t)t.focus({preventScroll:true})}
   setTrack(0,false);
-  $('brands').innerHTML=[...new Set(items.map(i=>i.brand).filter(Boolean))].sort().map(b=>`<option value="${esc(b)}">`).join('');
+  const br=[...new Set(items.map(i=>i.brand).filter(Boolean))].sort().map(b=>`<option value="${esc(b)}">`).join('');if($('brands')._h!==br)$('brands').innerHTML=$('brands')._h=br;
 };
+// redraws a group of buttons without losing the keyboard focus
+const redraw=(el,html)=>{const a=document.activeElement,k=a!==el&&el.contains(a)?Object.entries(a.dataset)[0]:null;el.innerHTML=html;
+  if(k){const n=[...el.querySelectorAll('button')].find(x=>x.dataset[k[0]]===k[1]);if(n)n.focus({preventScroll:true})}};
 // dropdowns
 let pk=null;
 const IDS={cat:'ddCat',col:'ddCol',pr:'ddPr'};
@@ -95,27 +105,39 @@ const PRL=['moins de 50 €','50 à 150 €','150 à 500 €','plus de 500 €']
 const hex=k=>COLS.find(x=>x[0]===k)[1];
 const renderBar=()=>{$('ddCatL').textContent=F.cat?catLbl(F.cat):'Catégorie';$('ddCat').classList.toggle('on',!!F.cat);
   $('ddColL').innerHTML=F.cols.size?COLS.filter(c=>F.cols.has(c[0])).map(c=>`<i style="background:${c[1]}"></i>`).join('')+SPEC.filter(x=>F.cols.has(x[0])).map(x=>`<span class="spl">${x[1]}</span>`).join(''):'Couleurs';$('ddCol').classList.toggle('on',F.cols.size>0);
+  // the three dots light up in the chosen colours: one large disc, or up to three dots
+  const lit=[...F.cols].slice(0,3),tri=$('ddCol').querySelector('.tri');tri.classList.toggle('one',lit.length===1);
+  tri.innerHTML=(lit.length?lit.map(c=>c===NOCO?'':hex(c)):['#e5484d','#f5d90a','#3e63dd']).map(c=>c?`<i style="background:${c}"></i>`:'<i class="no"></i>').join('');
   $('ddPrL').textContent=F.pr.size?[...F.pr].sort().map(i=>PR[i-1]).join(', '):F.ty==='buy'?'Achats':'Prix';$('ddPr').classList.toggle('on',F.pr.size>0||F.ty==='buy');
   const ins=F.ty==='insp';$('tgInsp').classList.toggle('on',ins);$('tgInsp').setAttribute('aria-pressed',ins);
+  $('ddCat').setAttribute('aria-label',F.cat?`Catégorie : ${catLbl(F.cat)}`:'Catégorie');
+  $('ddCol').setAttribute('aria-label',F.cols.size?`Couleurs : ${[...F.cols].map(c=>c===NOCO?'sans couleur':c).join(', ')}`:'Couleurs');
+  $('ddPr').setAttribute('aria-label',[F.ty==='buy'?'achats':'',...[...F.pr].sort().map(i=>PRL[i-1])].filter(Boolean).join(', ').replace(/^(?=.)/,'Prix : ')||'Prix');
   if(pk)renderPop()};
 const renderPop=()=>{const L=$('popList');const sel={col:F.cols.size,pr:F.pr.size+(F.ty==='buy'?1:0)}[pk]||0;
   $('popClr').hidden=!sel;$('popHd').hidden=pk==='cat'||!sel;
   if(pk==='cat'){const inCat=items.filter(i=>match(i,'cat'));
-    L.innerHTML=[[null,'Toutes les catégories',inCat.length],...ORDER.slice(1).map(c=>[c,catLbl(c),inCat.filter(i=>c===NOCAT?!i.cat:i.cat===c).length])].map(([v,l,n])=>`<button class="opt${F.cat===v?' on':''}" data-cat="${esc(v??'')}" role="option"><span><i class="rd"></i>${esc(l)}</span><span class="n">${n}</span></button>`).join('');return}
+    redraw(L,[[null,'Toutes les catégories',inCat.length],...ORDER.slice(1).map(c=>[c,catLbl(c),inCat.filter(i=>c===NOCAT?!i.cat:i.cat===c).length])].map(([v,l,n])=>`<button class="opt${F.cat===v?' on':''}" data-cat="${esc(v??'')}" aria-pressed="${F.cat===v}"><span><i class="rd"></i>${esc(l)}</span><span class="n">${n}</span></button>`).join(''));return}
   if(pk==='col'){const inCol=items.filter(i=>match(i,'cols'));const wi=items.filter(i=>i.img).length;
-    L.innerHTML=`<div class="cg">${COLS.map(([k,h])=>{const n=inCol.filter(i=>i.colors.includes(k)).length;return `<button class="co${F.cols.has(k)?' on':''}${n||F.cols.has(k)?'':' off'}" data-col="${k}" role="option" aria-label="${k}, ${n} fiche${n>1?'s':''}"><i class="dot" style="background:${h}"></i>${k}<span class="n">${n}</span></button>`}).join('')}</div><div class="spc">${SPEC.map(([k,l,f])=>{const n=inCol.filter(f).length;return `<button class="nco${F.cols.has(k)?' on':''}${n||F.cols.has(k)?'':' off'}" data-col="${k}" role="option" aria-label="${l}, ${n} fiche${n>1?'s':''}"><i class="dot"></i><span>${l}<small>Pas de photo ou rien de détecté</small></span><span class="n">${n}</span></button>`}).join('')}</div>`;return}
+    redraw(L,`<div class="cg">${COLS.map(([k,h])=>{const n=inCol.filter(i=>i.colors.includes(k)).length;return `<button class="co${F.cols.has(k)?' on':''}${n||F.cols.has(k)?'':' off'}" data-col="${k}" aria-pressed="${F.cols.has(k)}" aria-label="${k}, ${n} fiche${n>1?'s':''}"><i class="dot" style="background:${h}"></i>${k}<span class="n">${n}</span></button>`}).join('')}</div><div class="spc">${SPEC.map(([k,l,f])=>{const n=inCol.filter(f).length;return `<button class="nco${F.cols.has(k)?' on':''}${n||F.cols.has(k)?'':' off'}" data-col="${k}" aria-pressed="${F.cols.has(k)}" aria-label="${l}, ${n} fiche${n>1?'s':''}"><i class="dot"></i><span>${l}<small>Pas de photo ou rien de détecté</small></span><span class="n">${n}</span></button>`}).join('')}</div>`);return}
   if(pk==='pr'){const inPr=items.filter(i=>match(i,'pr'));
     const nB=inPr.filter(isBuy).length;
-    L.innerHTML=[['buy','Tous les achats',nB]].map(([k,l,n])=>`<button class="opt${F.ty===k?' on':''}" data-ty="${k}" role="option"><span><i class="rd"></i>${l}</span><span class="n">${n}</span></button>`).join('')+'<div class="psep"></div>'+PR.map((p,i)=>`<button class="opt${F.pr.has(i+1)?' on':''}" data-pr="${i+1}" role="option"><span><i class="ck"></i><b class="eu">${p}</b><span class="sub">${PRL[i]}</span></span><span class="n">${inPr.filter(x=>x.price===i+1).length}</span></button>`).join('');return}
+    redraw(L,[['buy','Tous les achats',nB]].map(([k,l,n])=>`<button class="opt${F.ty===k?' on':''}" data-ty="${k}" aria-pressed="${F.ty===k}"><span><i class="rd"></i>${l}</span><span class="n">${n}</span></button>`).join('')+'<div class="psep"></div>'+PR.map((p,i)=>`<button class="opt${F.pr.has(i+1)?' on':''}" data-pr="${i+1}" aria-pressed="${F.pr.has(i+1)}"><span><i class="ck"></i><b class="eu">${p}</b><span class="sub">${PRL[i]}</span></span><span class="n">${inPr.filter(x=>x.price===i+1).length}</span></button>`).join(''));return}
 };
 const placePop=()=>{if(!pk)return;const p=$('pop'),bt=$(IDS[pk]);p.classList.toggle('wide',pk==='col');const pw=pk==='col'?272:innerWidth>760?230:220;const br=p.parentElement.getBoundingClientRect();p.style.left=Math.max(12,Math.min(bt.getBoundingClientRect().left-br.left,br.width-pw-12))+'px'};
 let popT;
-const closePop=(anim=true)=>{const p=$('pop');pk=null;Object.values(IDS).forEach(id=>$(id).setAttribute('aria-expanded','false'));p.classList.remove('in','stag');clearTimeout(popT);
+const closePop=(anim=true)=>{const p=$('pop'),was=pk&&p.contains(document.activeElement)&&$(IDS[pk]);pk=null;if(was)was.focus({preventScroll:true});Object.values(IDS).forEach(id=>$(id).setAttribute('aria-expanded','false'));p.classList.remove('in','stag');clearTimeout(popT);
   if(anim&&!p.hidden&&!RM.matches)popT=setTimeout(()=>{if(!pk)p.hidden=true},300);else p.hidden=true};
-const openPop=k=>{if(pk===k){closePop();return}closePop(false);$('cf').classList.remove('show');pk=k;
-  $(IDS[k]).setAttribute('aria-expanded','true');const p=$('pop');placePop();p.hidden=false;p.scrollTop=0;renderPop();
+// foc: opened by a click or a key, the focus goes to the current choice
+const openPop=(k,foc)=>{if(pk===k){closePop();return}closePop(false);$('cf').classList.remove('show');pk=k;
+  $(IDS[k]).setAttribute('aria-expanded','true');const p=$('pop');placePop();p.hidden=false;p.scrollTop=0;p.setAttribute('aria-label',{cat:'Choisir une catégorie',col:'Choisir des couleurs',pr:'Choisir des prix'}[k]);renderPop();
+  if(foc){const o=$('popList').querySelector('.on')||$('popList').querySelector('button');if(o)o.focus({preventScroll:true})}
   p.querySelectorAll('.opt,.co').forEach((el,i)=>el.style.setProperty('--i',i));void p.offsetWidth;p.classList.add('in','stag');clearTimeout(popT);popT=setTimeout(()=>p.classList.remove('stag'),700)};
 addEventListener('keydown',e=>{if(e.key==='Escape'&&pk)closePop()});
+// arrows move between the choices of a menu, and pick inside a two-way switch
+document.addEventListener('keydown',e=>{const d={ArrowDown:1,ArrowRight:1,ArrowUp:-1,ArrowLeft:-1}[e.key],b=e.target.closest&&e.target.closest('#popList button,[role=radio]');if(!d||!b)return;e.preventDefault();
+  const radio=b.getAttribute('role')==='radio',L=[...(radio?b.parentElement:$('popList')).querySelectorAll('button')],co=b.classList.contains('co')&&/Up|Down/.test(e.key)?4:1;
+  const n=L[radio?(L.indexOf(b)+d+L.length)%L.length:Math.max(0,Math.min(L.length-1,L.indexOf(b)+d*co))];n.focus();if(radio)n.click()});
 // categories live side by side on one track; the track follows the finger / trackpad 1:1
 // and settles with the same easing as the search bar (no native snap, so no wait for momentum to end)
 const RM=matchMedia('(prefers-reduced-motion: reduce)');const EASE='cubic-bezier(.22,1,.36,1)';
@@ -132,7 +154,7 @@ const tick=(()=>{let lb=null;return()=>{try{if(navigator.vibrate&&!/iP(hone|ad|o
   if(!lb){lb=document.createElement('label');lb.setAttribute('aria-hidden','true');lb.style.cssText='position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden;left:-9px;top:0';
     const i=document.createElement('input');i.type='checkbox';i.setAttribute('switch','');i.tabIndex=-1;lb.appendChild(i);document.body.appendChild(lb)}
   lb.click()}catch(e){}}})();
-const goTo=(j,anim=true)=>{if(j<0||j>=ORDER.length){setTrack(0,true);return}const moved=j!==idx;idx=j;F.cat=ORDER[j];syncInert();closePop();renderBar();setTrack(0,anim);if(moved){showCf(j);if(matchMedia('(pointer:coarse)').matches)tick()}};
+const goTo=(j,anim=true)=>{if(j<0||j>=ORDER.length){setTrack(0,true);return}const moved=j!==idx;idx=j;F.cat=ORDER[j];fill(j);clearTimeout(nearT);nearT=setTimeout(near,450);syncInert();closePop();renderBar();setTrack(0,anim);if(moved){showCf(j);if(matchMedia('(pointer:coarse)').matches)tick()}};
 const stepCat=d=>goTo(idx+d);
 // bubble = scrubber: the finger's position across the row of dots picks the category, instantly (no slide)
 {let on=false;const cf=$('cf');
@@ -145,7 +167,7 @@ const stepCat=d=>goTo(idx+d);
 const resist=(dx)=>{const d=dx<0?1:-1;return (idx+d<0||idx+d>=ORDER.length)?dx*.25:dx};
 // touch
 let drag=null;
-$('pg').addEventListener('touchstart',e=>{if(e.touches.length>1)return;drag={x:e.touches[0].clientX,y:e.touches[0].clientY,dx:0,lock:null,t:performance.now()}},{passive:true});
+$('pg').addEventListener('touchstart',e=>{if(e.touches.length>1)return;near();drag={x:e.touches[0].clientX,y:e.touches[0].clientY,dx:0,lock:null,t:performance.now()}},{passive:true});
 $('pg').addEventListener('touchmove',e=>{if(!drag)return;const dx=e.touches[0].clientX-drag.x,dy=e.touches[0].clientY-drag.y;
   if(!drag.lock&&(Math.abs(dx)>6||Math.abs(dy)>6))drag.lock=Math.abs(dx)>Math.abs(dy)?'h':'v';
   if(drag.lock!=='h')return;if(e.cancelable)e.preventDefault();drag.dx=dx;setTrack(resist(dx),false)},{passive:false});
@@ -196,10 +218,12 @@ const choices=k=>{const pr=k==='pr',pool=items.filter(i=>match(i,pr?'pr':'cols')
   // Prix steps through: all, purchases, €, €€, €€€, €€€€ (one choice at a time)
   const opts=pr?[null,...(pool.some(isBuy)?['buy']:[]),...[1,2,3,4].filter(v=>pool.some(i=>i.price===v))]:[null,...COLS.map(c=>c[0]).filter(c=>pool.some(i=>i.colors.includes(c)))];
   const cur=pr?F.pr.size?[...F.pr][0]:F.ty==='buy'?'buy':null:F.cols.size?[...F.cols][0]:null;
-  return {opts,j:Math.max(0,opts.indexOf(cur)),
+  // the filter that is on stays in the list even when nothing matches it, so it can be slid off
+  if(!opts.includes(cur))opts.splice(1,0,cur);
+  return {opts,j:opts.indexOf(cur),
     put:v=>{if(pr){F.pr.clear();F.ty=v==='buy'?'buy':'';if(typeof v==='number')F.pr.add(v)}else{F.cols.clear();if(v!==null)F.cols.add(v)}},
-    lbl:v=>pr?v===null?'Tous les prix':v==='buy'?'Tous les achats':`${PR[v-1]} · ${PRL[v-1]}`:v===null?'Toutes les couleurs':v[0].toUpperCase()+v.slice(1),
-    hue:pr?null:i=>opts[i]&&hex(opts[i])}};
+    lbl:v=>pr?v===null?'Tous les prix':v==='buy'?'Tous les achats':`${PR[v-1]} · ${PRL[v-1]}`:v===null?'Toutes les couleurs':v===NOCO?'Sans couleur':v[0].toUpperCase()+v.slice(1),
+    hue:pr?null:i=>opts[i]&&opts[i]!==NOCO&&hex(opts[i])}};
 const cycle=(k,d)=>{const c=choices(k),j=c.j+d;if(j<0||j>=c.opts.length)return;c.put(c.opts[j]);if(pk!==k)openPop(k);render()};
 // under the finger only the button and the bubble follow each step; the wall is redrawn once the finger slows down
 let wallT;const wallSoon=()=>{clearTimeout(wallT);wallT=setTimeout(render,80)};
@@ -274,21 +298,41 @@ const rank=(px,S=64)=>{const N=S*S,ok=i=>px[i*4+3]>=128,rgb=i=>[px[i*4],px[i*4+1
   const out=Object.entries(fg).sort((a,b)=>b[1]-a[1]).filter(([k,v])=>v/ft>=(NEUTRAL.has(k)?.18:.05)).map(e=>e[0]);
   const r=out.slice(0,4);return r.length?r:[Object.entries(fg).sort((a,b)=>b[1]-a[1])[0][0]]};
 const loadImg=f=>new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>ok(im);im.onerror=ko;im.src=r.result};r.onerror=ko;r.readAsDataURL(f)});
-const analyse=async f=>{const im=await loadImg(f);const sc=Math.min(1,500/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);const x=c.getContext('2d');x.drawImage(im,0,0,c.width,c.height);
+const analyse=async f=>{const im=await loadImg(f);const c=fit(im,im.width,im.height,1200);
   const s=document.createElement('canvas');s.width=s.height=64;const y=s.getContext('2d');y.drawImage(im,0,0,64,64);
-  return {img:f.type==='image/gif'?f:await toBlob(c.toDataURL('image/jpeg',.8)),colors:rank(y.getImageData(0,0,64,64).data)}};
+  return {img:f.type==='image/gif'?f:await toBlob(c.toDataURL('image/jpeg',.82)),colors:rank(y.getImageData(0,0,64,64).data)}};
+// ---- titles: a Short's title is often a whole description. Keep the first idea, without hashtags, mentions, links or emojis; the full text goes to the note ----
+const TMAX=60,TJUNK=/https?:\/\/\S+|(^|[\s(])[#@][\p{L}_][\p{L}\p{N}_.\-]*/gu;
+const longTitle=t=>{t=String(t||'');return t.length>TMAX||t.search(TJUNK)>=0};
+const shortTitle=t=>{const full=String(t||'').replace(/\s+/g,' ').trim();
+  const trim=x=>x.replace(/\(\s*\)|\[\s*\]/g,'').replace(/\s+/g,' ').replace(/^[\s|•·:;,–—-]+|[\s|•·:;,.–—-]+$/g,'');
+  let x=trim(full.replace(TJUNK,'$1').replace(/[\p{Extended_Pictographic}\u200d\ufe0f\u{1f3fb}-\u{1f3ff}\u{1f1e6}-\u{1f1ff}]/gu,''));
+  // nothing but hashtags: use their words
+  if(!x){x=trim(full.replace(/https?:\/\/\S+|#shorts?\b/gi,'').replace(/[#@]/g,''));x=x&&x[0].toUpperCase()+x.slice(1)}
+  if(x.length>TMAX){const m=x.slice(8).search(/[.!?…]\s|\s[|•·–—-]\s|:\s/);if(m>=0){const e=m+8;x=trim(x.slice(0,/[!?…]/.test(x[e])?e+1:e))}}
+  if(x.length>TMAX){const c=x.slice(0,TMAX-1),k=c.lastIndexOf(' ');x=trim(k>20?c.slice(0,k):c)+'…'}
+  return x||full.slice(0,TMAX)};
+const noteWith=(note,full)=>{note=String(note||'');return note.includes(full)?note:note.trim()?note.trim()+'\n\n'+full:full};
+const titleHint=()=>{$('fShort').hidden=!longTitle($('fName').value)||shortTitle($('fName').value)===$('fName').value.trim()};
+$('fName').addEventListener('input',titleHint);
+$('fShort').onclick=()=>{const full=$('fName').value.trim(),n=shortTitle(full);$('fNote').value=noteWith($('fNote').value,full);$('fName').value=n;titleHint();$('fName').focus()};
+// every fiche at once (undoable)
+const tidyTitles=()=>{const old=new Map(),t0=Date.now();
+  for(const it of items){if(!longTitle(it.name))continue;const full=it.name.trim(),n=shortTitle(full);if(n===full)continue;old.set(it.id,[it.name,it.note]);it.note=noteWith(it.note,full);it.name=n;it.u=t0}
+  const n=old.size;if(n){save();render()}
+  toast(n?`${n} titre${n>1?'s':''} raccourci${n>1?'s':''}, texte complet dans la note`:'Aucun titre trop long',n?()=>{const t=Date.now();for(const it of items)if(old.has(it.id)){[it.name,it.note]=old.get(it.id);it.u=t}save();render()}:null)};
 // editor
 let cur=null,draft=null;
 $('fCat').onchange=()=>{const nw=$('fCat').value==='__new';$('ncW').hidden=!nw;if(nw){$('fNewCat').value='';$('fNewCat').focus()}};
 const drawEd=()=>{
   $('pz').innerHTML=draft.img?`<img src="${esc(src(draft))}" alt=""><span class="chg">Changer la photo</span>`:'<p><b style="color:var(--ink);font-weight:500">Ajouter une photo ou un GIF</b><br>Les couleurs seront détectées automatiquement</p>';
   $('pz').insertAdjacentHTML('beforeend','<button type="button" class="chg pst" data-paste>Coller une photo</button>');
-  const buy=!!draft.buy;$('fBuy').querySelectorAll('[data-fb]').forEach(b=>{const on=+b.dataset.fb===+buy;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)});
+  const buy=!!draft.buy;$('fBuy').querySelectorAll('[data-fb]').forEach(b=>{const on=+b.dataset.fb===+buy;b.classList.toggle('on',on);b.setAttribute('aria-checked',on);b.tabIndex=on?0:-1});
   $('fBuyW').style.display=buy?'':'none';
-  $('fPr').innerHTML=['Sans prix',...PR].map((p,i)=>`<button type="button" class="pill${draft.price===i?' on':''}" data-fp="${i}" title="${['Prix pas encore connu','Moins de 50 €','50 à 150 €','150 à 500 €','Plus de 500 €'][i]}">${p}</button>`).join('');
-  $('fCol').innerHTML=COLS.map(([k,h])=>`<button type="button" class="dot${draft.colors.includes(k)?' on':''}" style="background:${h}" data-fc="${k}" aria-label="${k}" title="${k}"></button>`).join('');
+  redraw($('fPr'),['Sans prix',...PR].map((p,i)=>`<button type="button" class="pill${draft.price===i?' on':''}" data-fp="${i}" aria-pressed="${draft.price===i}" title="${['Prix pas encore connu','Moins de 50 €','50 à 150 €','150 à 500 €','Plus de 500 €'][i]}">${p}</button>`).join(''));
+  redraw($('fCol'),COLS.map(([k,h])=>`<button type="button" class="dot${draft.colors.includes(k)?' on':''}" style="background:${h}" data-fc="${k}" aria-pressed="${draft.colors.includes(k)}" aria-label="${k}" title="${k}"></button>`).join(''));
   $('fColNote').textContent=draft.img?'· détectées sur la photo':'';
-  $('fDel').hidden=!cur;$('fTitle').textContent=cur?'Modifier la fiche':'Nouvelle fiche';const sl=cur?'Enregistrer':'Ajouter la fiche';$('fSave').setAttribute('aria-label',sl);$('fSave').title=sl+' (Entrée)'};
+  titleHint();$('fDel').hidden=!cur;$('fTitle').textContent=cur?'Modifier la fiche':'Nouvelle fiche';const sl=cur?'Enregistrer':'Ajouter la fiche';$('fSave').setAttribute('aria-label',sl);$('fSave').title=sl+' (Entrée)'};
 const safe=u=>/^https?:\/\//i.test(u||'');
 const open=(it)=>{$('capN').hidden=true;cur=it||null;draft=it?{...it,colors:[...it.colors],tags:[...it.tags]}:{id:'n'+Date.now(),cat:F.cat===NOCAT?'':F.cat||defCat(),name:'',brand:'',price:0,tags:[],link:'',note:'',colors:[],img:''};
   $('fName').value=draft.name;$('fBrand').value=draft.brand;fillCatSel();$('fCat').value=draft.cat;$('ncW').hidden=true;$('fNewCat').value='';$('fTags').value=draft.tags.join(', ');$('fLink').value=draft.link;$('fNote').value=draft.note;draft.buy=isBuy(draft)?1:0;$('fAmt').value=fmtAmt(draft.amt);drawEd();snap=edState();asked='';back=null;closeSet(true);closeLk(true);const d=$('dlg');d.classList.remove('out');clearTimeout(edT);d.scrollTop=0;if(!d.open){d.show();document.body.classList.add('side');requestAnimationFrame(()=>setTrack(0,false))}};
@@ -327,7 +371,7 @@ const openAsk=it=>{if(unsaved('Recommence pour les abandonner.'))return;if(warnO
 const closeEd=(force,swap)=>{const d=$('dlg');if(!d.open)return;
   if(!force&&unsaved('Ferme à nouveau pour les abandonner.'))return;
   if(warnOn())$('toast').style.display='none';if(swap){clearTimeout(edT);d.close();d.classList.remove('out');return}const fin=()=>{const a=document.activeElement,free=!a||a===document.body||d.contains(a),id=back||(cur&&cur.id);d.close();d.classList.remove('out');document.body.classList.remove('side');setTrack(0,false);
-    const c=free&&id&&cardEl(id);if(c)c.focus()};if(RM.matches){fin();return}d.classList.add('out');clearTimeout(edT);edT=setTimeout(fin,300)};
+    syncSide();const c=free&&id&&cardEl(id);if(c)c.querySelector('.op').focus()};if(RM.matches){fin();return}d.classList.add('out');clearTimeout(edT);edT=setTimeout(fin,300)};
 $('fBack').onclick=()=>closeEd();
 addEventListener('keydown',e=>{if(e.key==='Escape'&&$('dlg').open&&!pk)closeEd();else if(e.key==='Escape'&&$('set').open)closeSet();else if(e.key==='Escape'&&$('lnk').open&&!pk)closeLk()});
 $('fDel').onclick=()=>{const i=items.findIndex(x=>x.id===cur.id);if(i<0){closeEd(true);return}const gone=items[i],el=cardEl(gone.id),nx=el&&(el.nextElementSibling||el.previousElementSibling);items.splice(i,1);tomb=tomb.filter(t=>t.id!==gone.id);tomb.push({id:gone.id,u:Date.now()});save();render();back=nx?nx.dataset.id:null;closeEd(true);toast(`« ${gone.name} » supprimée`,()=>{gone.u=Date.now();tomb=tomb.filter(t=>t.id!==gone.id);items.splice(Math.min(i,items.length),0,gone);save();render()})};
@@ -358,11 +402,11 @@ addEventListener('drop',e=>{e.preventDefault();dc=0;$('drop').style.display='non
 // phone: a tap on € shows all the purchases (or clears the price filter), a double tap also opens the panel, with the filter that was on kept
 let prAt=0,prWas=null;
 const tapPr=()=>{const n=Date.now();if(pk==='pr'){prAt=0;closePop();return}
-  if(n-prAt<450){prAt=0;F.ty=prWas.ty;F.pr.clear();prWas.pr.forEach(p=>F.pr.add(p));openPop('pr');render();return}
+  if(n-prAt<450){prAt=0;F.ty=prWas.ty;F.pr.clear();prWas.pr.forEach(p=>F.pr.add(p));openPop('pr',1);render();return}
   const on=F.pr.size||F.ty==='buy';prWas={ty:on?F.ty:'buy',pr:[...F.pr]};prAt=n;F.pr.clear();F.ty=on?'':'buy';closePop();render()};
 document.addEventListener('click',e=>{if(e.target.closest('a'))return;const cd=e.target.closest('.card[data-id]');if(cd){openAsk(items.find(i=>i.id===cd.dataset.id));return}const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(UI[b.id]){UI[b.id]();return}
-  if(d.dd){if(Date.now()-swiped<400)return;if(d.dd==='pr'&&PHONE.matches)tapPr();else openPop(d.dd);return}
+  if(d.dd){if(Date.now()-swiped<400)return;if(d.dd==='pr'&&PHONE.matches)tapPr();else openPop(d.dd,1);return}
   if('cat' in d&&!b.closest('dialog')){goTo(ORDER.indexOf(d.cat||null));return}
   else if(d.col){F.cols.has(d.col)?F.cols.delete(d.col):F.cols.add(d.col)}
   else if(d.pr){const p=+d.pr;F.pr.has(p)?F.pr.delete(p):F.pr.add(p);if(F.ty==='insp')F.ty=''}
@@ -373,10 +417,14 @@ document.addEventListener('click',e=>{if(e.target.closest('a'))return;const cd=e
   else if(b.id==='clrQ'){F.q='';$('q').value=''}
   else if(b.id==='clr'){F.cat=null;F.cols.clear();F.pr.clear();F.ty='';F.q='';$('q').value=''}
   else return;render()});
-document.addEventListener('keydown',e=>{const cd=e.target.closest&&e.target.closest('.card[data-id]');if(cd&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openAsk(items.find(i=>i.id===cd.dataset.id))}});
-$('q').oninput=e=>{F.q=e.target.value.trim();render()};
+$('q').oninput=e=>{F.q=e.target.value.trim();wallSoon()};
 document.addEventListener('pointerdown',e=>{const t=e.target;if(pk&&!$('pop').contains(t)&&!t.closest('[data-dd]'))closePop()});
-let tt;const toast=(m,undo,lbl='Annuler')=>{$('tmsg').textContent=m;$('tundo').textContent=lbl;$('tundo').style.display=undo?'':'none';$('tundo').onclick=()=>{undo();$('toast').style.display='none'};$('toast').style.display='flex';clearTimeout(tt);tt=setTimeout(()=>$('toast').style.display='none',4000)};
+// read out by screen readers; stays 10 s when it offers an action, and as long as the pointer or the focus is on it
+let tt,sayT;const HOV=matchMedia('(hover:hover)');
+const say=m=>{$('say').textContent='';clearTimeout(sayT);sayT=setTimeout(()=>$('say').textContent=m,60)};
+const toast=(m,undo,lbl='Annuler')=>{const box=$('toast'),off=()=>{if(HOV.matches&&box.matches(':hover')||box.contains(document.activeElement)){tt=setTimeout(off,1500);return}box.style.display='none'};
+  $('tmsg').textContent=m;$('tundo').textContent=lbl;$('tundo').style.display=undo?'':'none';$('tundo').onclick=()=>{undo();box.style.display='none'};box.style.display='flex';
+  say(undo?`${m}. Bouton ${lbl} disponible.`.replace('..','.'):m);clearTimeout(tt);tt=setTimeout(off,undo?10000:4000)};
 // ---- Google Drive sync ----
 // The book lives in a visible Drive folder the app creates (found by an app tag, so renaming it is harmless):
 // book.json for the fiches, one JPG per photo. drive.file only lets the app see the files it created.
@@ -444,7 +492,7 @@ const sync=async()=>{
     // photos this device has but Drive doesn't
     await pool(refs.filter(h=>!by.has('photo-'+h+'.jpg')),3,async h=>{const b=await imgGet(h);if(b)await upload('photo-'+h+'.jpg',b)});
     // photos Drive has but this device doesn't
-    let got=0;await pool(refs.filter(h=>!URLS.has(h)&&by.has('photo-'+h+'.jpg')),4,async h=>{const b=await (await api('/drive/v3/files/'+by.get('photo-'+h+'.jpg')+'?alt=media')).blob();await imgPut(h,b);URLS.set(h,URL.createObjectURL(b));got++});
+    let got=0;await pool(refs.filter(h=>!URLS.has(h)&&by.has('photo-'+h+'.jpg')),4,async h=>{const b=await (await api('/drive/v3/files/'+by.get('photo-'+h+'.jpg')+'?alt=media')).blob();await imgPut(h,b);await mkThumb(h,b);URLS.set(h,URL.createObjectURL(b));got++});
     if(got)render();
     if(JSON.stringify(M)!==JSON.stringify(R)){const r=await upload('book.json',new Blob([JSON.stringify({app:'monbook',v:1,...M})],{type:'application/json'}),bid);if(!bid)await r.json()}
     lastSync=Date.now();try{localStorage.setItem('mb-last',String(lastSync))}catch(e){}
@@ -492,7 +540,7 @@ const drawDef=()=>{const sl=$('defSel');sl.innerHTML='<option value="">Aucune</o
 $('defSel').onchange=()=>{defc={n:$('defSel').value,u:Date.now()};save();toast(defc.n?`Catégorie par défaut : « ${defc.n} »`:'Pas de catégorie par défaut')};
 const drawCats=force=>{drawDef();const L=$('catL');if(!force&&L.contains(document.activeElement)&&document.activeElement.tagName==='INPUT')return;
   const row=c=>{const n=items.filter(i=>i.cat===c).length;
-    if(catDel===c)return `<div class="cr" data-sr><p class="ask">Supprimer « ${esc(c)} » et ${n>1?`ses ${n} fiches`:'sa fiche'} sur tous tes appareils ?</p><button class="btn dang" data-cdelok>Tout supprimer</button><button class="btn" data-cx>Annuler</button></div>`;
+    if(catDel===c)return `<div class="cr" data-sr><p class="ask">Supprimer « ${esc(c)} » sur tous tes appareils ? ${n>1?`Ses ${n} fiches peuvent`:'Sa fiche peut'} rester, sans catégorie.</p><button class="btn" data-ckeep>${n>1?'Garder les fiches':'Garder la fiche'}</button><button class="btn dang" data-cdelok>Tout supprimer</button><button class="btn" data-cx>Annuler</button></div>`;
     if(catEd===c)return `<div class="cr" data-sr><input data-ci value="${esc(c)}" maxlength="40" aria-label="Nouveau nom de ${esc(c)}"><button class="btn p" data-cok>OK</button><button class="btn" data-cx>Annuler</button><p class="hint" data-ch></p></div>`;
     return `<div class="cr" data-sr><button type="button" class="ib grip" aria-label="Déplacer ${esc(c)} (flèches haut et bas)" title="Glisser pour ranger"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg></button><span class="cn">${esc(c)}</span><span class="cc">${n}</span><button class="ib" data-cren="${esc(c)}" aria-label="Renommer ${esc(c)}" title="Renommer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button><button class="ib dl" data-cdel="${esc(c)}" aria-label="Supprimer ${esc(c)}" title="Supprimer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button></div>`};
   L.innerHTML=CATS.map(row).join('')+(catEd===''?`<div class="cr"><input data-ci value="" maxlength="40" placeholder="Ex. Voyage, Vélo, Cuisine" aria-label="Nom de la nouvelle catégorie"><button class="btn p" data-cok>Ajouter</button><button class="btn" data-cx>Annuler</button><p class="hint" data-ch></p></div>`:'<button class="btn cadd" data-cnew>+ Nouvelle catégorie</button>');
@@ -511,13 +559,17 @@ $('catL').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
   else if('cnew' in d){catEd='';drawCats(1)}
   else if('cx' in d){catEd=null;catDel=null;drawCats(1)}
   else if('cdelok' in d)delCat(catDel);
+  else if('ckeep' in d)delCat(catDel,true);
   else if('cok' in d)catOk();
-  else if('cdel' in d){catEd=null;if(items.some(i=>i.cat===d.cdel)){catDel=d.cdel;drawCats(1)}else delCat(d.cdel)}});
-const delCat=A=>{if(A==null)return;const now=Date.now(),gone=items.filter(i=>i.cat===A),ids=new Set(gone.map(i=>i.id)),m=catMeta().get(A)||{o:now};
-  items=items.filter(i=>!ids.has(i.id));tomb=[...tomb.filter(t=>!ids.has(t.id)),...gone.map(i=>({id:i.id,u:now}))];
+  else if('cdel' in d){catEd=null;if(items.some(i=>i.cat===d.cdel)){catDel=d.cdel;drawCats(1);const k=$('catL').querySelector('[data-ckeep]');if(k)k.focus()}else delCat(d.cdel)}});
+// keep = its fiches stay, without a category
+const delCat=(A,keep)=>{if(A==null)return;const now=Date.now(),gone=items.filter(i=>i.cat===A),ids=new Set(gone.map(i=>i.id)),m=catMeta().get(A)||{o:now};
+  if(keep)items=items.map(i=>ids.has(i.id)?{...i,cat:'',u:now}:i);
+  else{items=items.filter(i=>!ids.has(i.id));tomb=[...tomb.filter(t=>!ids.has(t.id)),...gone.map(i=>({id:i.id,u:now}))]}
   ucats=mergeCats(ucats,[{n:A,u:now,o:m.o,del:1}]);if(defc.n===A)defc={n:'',u:0};const here=F.cat===A;catDel=null;save();render();if(here)goTo(0,false);drawCats(1);
-  const k=gone.length;toast(k?`« ${A} » et ${k>1?`ses ${k} fiches supprimées`:'sa fiche supprimée'}`:`Catégorie « ${A} » supprimée`,()=>{const t=Date.now();
-    tomb=tomb.filter(x=>!ids.has(x.id));items=[...gone.map(i=>({...i,u:t})),...items];ucats=mergeCats(ucats,[{n:A,u:t,o:m.o}]);save();render();drawCats(1)})};
+  const k=gone.length;toast(k&&keep?`« ${A} » supprimée, ${k>1?`${k} fiches gardées`:'1 fiche gardée'} sans catégorie`:k?`« ${A} » et ${k>1?`ses ${k} fiches supprimées`:'sa fiche supprimée'}`:`Catégorie « ${A} » supprimée`,()=>{const t=Date.now();
+    if(keep)items=items.map(i=>ids.has(i.id)&&!i.cat?{...i,cat:A,u:t}:i);
+    else{tomb=tomb.filter(x=>!ids.has(x.id));items=[...gone.map(i=>({...i,u:t})),...items]}ucats=mergeCats(ucats,[{n:A,u:t,o:m.o}]);save();render();drawCats(1)})};
 // ---- automatic tags ----
 // 1) rules: words in the name, brand, link or note -> short French tags (free, instant)
 const TAGR=[
@@ -622,8 +674,8 @@ const tagAll=async()=>{const b=$('tgBtn');if(b.disabled)return;b.disabled=true;c
   b.disabled=false;b.textContent='Taguer les nouvelles fiches';if(n){save();render()}
   toast(n?`Tags ajoutés sur ${n} fiche${n>1?'s':''}`:'Toutes les fiches sont déjà taguées',n?()=>{const t=Date.now();for(const it of items)if(old.has(it.id)){it.tags=old.get(it.id);delete it.ai;delete it.tg;it.u=t}save();render()}:null)};
 $('tgBtn').onclick=tagAll;
-const drawOrd=()=>{const m=ordMode();$('ordSel').querySelectorAll('[data-ord]').forEach(b=>{const on=b.dataset.ord===m;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)})};drawOrd();
-$('ordSel').onclick=e=>{const b=e.target.closest('[data-ord]');if(!b)return;try{localStorage.setItem('mb-order',b.dataset.ord)}catch(err){}RANK.clear();wallSig='';drawOrd();render()};$('tdBtn').onclick=tidyAll;
+const drawOrd=()=>{const m=ordMode();$('ordSel').querySelectorAll('[data-ord]').forEach(b=>{const on=b.dataset.ord===m;b.classList.toggle('on',on);b.setAttribute('aria-checked',on);b.tabIndex=on?0:-1})};drawOrd();
+$('ordSel').onclick=e=>{const b=e.target.closest('[data-ord]');if(!b)return;try{localStorage.setItem('mb-order',b.dataset.ord)}catch(err){}RANK.clear();for(const p of $('trk').children)p._s='';drawOrd();render()};$('tdBtn').onclick=tidyAll;$('ttBtn').onclick=tidyTitles;
 $('aiKey').value=aiKey();
 $('aiKey').addEventListener('change',e=>{const v=e.target.value.trim();try{v?localStorage.setItem(AIK,v):localStorage.removeItem(AIK)}catch(err){}aiWarned=false;toast(v?'Clé Gemini enregistrée sur cet appareil':'Clé Gemini retirée')});
 // re-run colour detection on every fiche photo (undoable)
@@ -651,7 +703,7 @@ const icoSaved=()=>{try{localStorage.setItem('mb-ico2',JSON.stringify(ICO))}catc
 const icoList=h=>{const L=[[`https://${h}/apple-touch-icon.png`,24],[`https://t1.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://${h}&size=64`,24],[`https://${h}/favicon.ico`,10],[`https://icons.duckduckgo.com/ip3/${h}.ico`,10],[`https://www.google.com/s2/favicons?domain=${h}&sz=64`,10]];return ICO[h]?[[ICO[h],1],...L.filter(x=>x[0]!==ICO[h])]:L};
 const sortLinks=()=>{links.forEach((l,i)=>{if(typeof l.o!=='number')l.o=i});links.sort((a,b)=>a.o-b.o)};
 const drawLinks=()=>{const L=$('lkL');sortLinks();
-  if(!links.length){L.innerHTML='<p style="padding:14px 0">Aucun lien pour l’instant. Touche + en haut à droite pour en ajouter un.</p>';return}
+  if(!links.length){L.innerHTML='<p style="padding:14px 0">Aucun lien pour l’instant. Touche + pour en ajouter un.</p>';return}
   const GRIP='<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>';
   L.innerHTML=links.map(l=>{const h=hostOf(l.url),nm=l.name||h,ic=icoList(h);return `<div class="lr${lkEd===l.id?' ed':''}" data-sr><button type="button" class="ib grip" data-lkg="${esc(l.id)}" aria-label="Déplacer ${esc(nm)} (flèches haut et bas)" title="Glisser pour ranger">${GRIP}</button><a href="${esc(l.url)}" target="_blank" rel="noopener"><span class="fav">${esc((nm[0]||'?').toUpperCase())}<img src="${esc(ic[0][0])}" data-h="${esc(h)}" data-n="0" alt="" referrerpolicy="no-referrer"></span><span class="lt"><span class="ln">${esc(nm)}</span><span class="lu">${esc(l.note||h)}</span></span></a><button type="button" class="ib" data-lke="${esc(l.id)}" aria-label="Modifier ${esc(nm)}" title="Modifier"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button><button type="button" class="ib dl" data-lkd="${esc(l.id)}" aria-label="Supprimer ${esc(nm)}" title="Supprimer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button></div>`}).join('');L.querySelectorAll('.fav img').forEach(icoWatch)};
 // a source that does not answer within 4 s is skipped
@@ -698,6 +750,9 @@ $('pg').addEventListener('scroll',e=>{const t=e.target;if(!t.classList||!t.class
 const PHONE=matchMedia('(max-width:760px)');
 const placeFl=()=>{const to=PHONE.matches?$('tfl'):$('fl');if(PHONE.matches)$('tabs').appendChild($('addBtn'));else $('pop').before($('addBtn'));if(['ddCat','ddCol','ddPr','tgInsp'].every(id=>$(id).parentElement===to))return;closePop(false);for(const id of ['ddCat','ddCol','ddPr','tgInsp'])to.appendChild($(id))};
 placeFl();PHONE.addEventListener('change',placeFl);
+// on a phone an open panel covers the wall: what is behind can't be reached
+const syncSide=()=>{document.querySelector('.app').inert=PHONE.matches&&document.body.classList.contains('side')};
+new MutationObserver(syncSide).observe(document.body,{attributes:true,attributeFilter:['class']});PHONE.addEventListener('change',syncSide);
 $('lkU').addEventListener('input',e=>{e.target.setCustomValidity('')});
 $('lkL').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.lke){const l=links.find(x=>x.id===b.dataset.lke);if(!l)return;lkEd=l.id;$('lkU').value=l.url;$('lkN').value=l.name;$('lkD').value=l.note;$('lkOk').textContent='Enregistrer';drawLinks();lkShow();return}
@@ -769,12 +824,12 @@ const extNext=async()=>{if(!extQ.length||extBusy)return;let same=false;
     if(d.kind==='short'){
       if(!d.link)toast('Lien YouTube introuvable. Partage le Short depuis YouTube, ou colle son lien dans la fiche.');
       else if(same)toast('Photo remplacée par la nouvelle capture');
-      if(d.link&&!same){const y=await ytInfo(d.link);if(y){d.name=y.title;d.brand=y.author_name}}}
+      if(d.link&&!same){const y=await ytInfo(d.link);if(y){d.name=shortTitle(y.title);d.brand=y.author_name;if(d.name!==String(y.title).trim())$('fNote').value=noteWith($('fNote').value,String(y.title).trim())}}}
     if(d.kind==='short'&&!d.noShot&&$('dlg').open&&draft.id===id){const t=new Date().toLocaleTimeString('fr-FR');
       const kb=Math.round(d.len*.75/1024),big=d.shot&&kb>600;// Safari drops addresses over about 2 MB
       capNote(d.shot?`Capture reçue à ${t} (${kb} Ko)${big?'. Trop lourde : d’autres captures risquent de ne pas arriver. Dans le raccourci, vérifie « Redimensionner l’image » (480) et « Convertir l’image » (JPEG).':''}`:d.cut?`Capture incomplète à ${t} (${d.len} caractères). La photo est la couverture du Short. Dans le raccourci, à « Encoder en base64 », mets les sauts de ligne sur Aucun.`:`Aucune capture reçue à ${t}. La photo est la couverture du Short. Dans le raccourci, l’action Texte doit finir par &img= puis la variable « Encodé en base64 ».`,!d.shot||big)}
     if(same||!$('dlg').open||draft.id!==id)return;
-    if(d.name)$('fName').value=String(d.name).slice(0,120);if(d.brand)$('fBrand').value=String(d.brand).slice(0,60);
+    if(d.name){$('fName').value=String(d.name).slice(0,120);titleHint()}if(d.brand)$('fBrand').value=String(d.brand).slice(0,60);
     if(/^https?:/i.test(d.link||''))$('fLink').value=d.link;const a=amtOf(d.price);if(a){draft.buy=1;draft.amt=a;draft.price=tierOf(a);$('fAmt').value=fmtAmt(a);drawEd()}
     shortAt=d.kind==='short'?{id,link:d.link,txt:edTxt()}:null;
   }finally{extBusy=false}
@@ -790,7 +845,7 @@ addEventListener('hashchange',()=>{if(!isIn())return;const d=hashItem();history.
   let inc=null;if(isIn()){inc=hashItem();history.replaceState(null,'',location.pathname+location.search)}
   authReturn();
   try{items=(await kvGet('items'))||[];tomb=(await kvGet('tomb'))||[];ucats=(await kvGet('cats'))||[];defc=normDef(await kvGet('defc'));theme=normT(await kvGet('theme'));links=(await kvGet('links'))||[]}catch(e){toast('Ce navigateur ne permet pas d’enregistrer tes fiches.')}
-  await Promise.all([...new Set(items.filter(i=>i.img&&i.img.startsWith('h:')).map(i=>i.img.slice(2)))].map(async h=>{try{const b=await imgGet(h);if(b)URLS.set(h,URL.createObjectURL(b))}catch(e){}}));
+  await Promise.all([...new Set(items.filter(i=>i.img&&i.img.startsWith('h:')).map(i=>i.img.slice(2)))].map(async h=>{try{const [b,t]=await Promise.all([imgGet(h),imgGet('t:'+h)]);if(b)URLS.set(h,URL.createObjectURL(b));if(t)THUMB.set(h,URL.createObjectURL(t))}catch(e){}}));
   render();drawSync();
   if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
   if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});

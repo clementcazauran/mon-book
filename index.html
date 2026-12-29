@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
-<script src="boot.js?v=70"></script>
+<script src="boot.js?v=71"></script>
 <title>Mon book</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -25,7 +25,7 @@
    LAYOUT one toolbar (search, category, tags, colours, price, add) over the wall; phone: icon-only filters, floating + */
 body,.bar,.dd,.card.txt,dialog{transition:background-color .35s,border-color .35s}
 :root{color-scheme:dark;--bg:#0A0A0A;--sec:#8C271E;--acc:#FF8811;--sf:#160e0d;--sf2:#1e1210;--ln:#36201c;--ink:#f4efec;--mut:#a9958f;--mix:color-mix(in srgb,#8C271E 55%,#FF8811);--dng:#ff8a75;--fr:var(--acc)}
-::selection{background:var(--sec);color:#fff}
+::selection{background:var(--sec);color:var(--on-sec,#fff)}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
@@ -47,7 +47,7 @@ button{cursor:pointer}
 .pr{display:flex;gap:6px;padding:0 8px;flex-wrap:wrap}
 .pill{border:1px solid var(--ln);background:none;border-radius:6px;padding:6px 11px;font-size:13px;white-space:nowrap}
 .pill:hover{border-color:var(--mut)}
-.pill.on{background:var(--sec);color:#fff;border-color:var(--sec)}
+.pill.on{background:var(--sec);color:var(--on-sec,#fff);border-color:var(--sec)}
 .hint{font-size:13px;color:var(--mut);padding:0 8px;margin:8px 0 0}
 main{display:flex;flex-direction:column;height:100%;overflow:hidden;position:relative}
 .bar{display:flex;gap:10px;align-items:center;padding:14px 20px;background:var(--bg);border-bottom:1px solid var(--ln)}
@@ -64,6 +64,7 @@ main{display:flex;flex-direction:column;height:100%;overflow:hidden;position:rel
 .bar{position:absolute;top:0;left:0;right:0;z-index:5;background:var(--bg)}
 .panel{padding-top:calc(var(--barh,70px) + 16px)!important;scroll-padding-top:var(--barh,70px)}
 [hidden]{display:none!important}
+.vh{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .dd{display:flex;align-items:center;gap:7px;height:42px;padding:0 12px 0 13px;border:1px solid var(--ln);background:var(--sf);border-radius:6px;white-space:nowrap;flex:none;max-width:200px}
 .dd .lb{overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center}
 .dd svg{flex:none}
@@ -76,10 +77,11 @@ main{display:flex;flex-direction:column;height:100%;overflow:hidden;position:rel
 .dd.on .ic{display:none}
 #ddCat .cic{display:none}
 .tog.on .ic{display:block}
-.tog.on{border-color:var(--acc);background:var(--sec);color:#fff}.tog.on .ic{color:var(--acc)}.tog.on .ic path{fill:var(--acc)}
-.lb i{width:12px;height:12px;border-radius:50%;border:1.5px solid var(--sf2);margin-right:-3px}
+.tog.on{border-color:var(--acc);background:var(--sec);color:var(--on-sec,#fff)}.tog.on .ic{color:var(--acc)}.tog.on .ic path{fill:var(--acc)}
+.lb i{width:14px;height:14px;border-radius:50%;border:1.5px solid var(--on-sec,#fff);margin-right:-3px}
 .lb i:last-child{margin-right:0}
-.dd.on{border-color:var(--mix);background:color-mix(in srgb,var(--sec) 34%,var(--sf))}
+.dd.on{border-color:var(--acc);background:var(--sec);color:var(--on-sec,#fff)}
+.tri.one i{width:17px;height:17px;border:1px solid color-mix(in srgb,var(--ink) 45%,transparent)}.tri i.no{border:1.5px dashed var(--mut);background:none}
 .dd[aria-expanded=true] .chev{transform:rotate(180deg)}
 .pop.wide{width:272px}
 .cg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px}
@@ -114,7 +116,7 @@ main{display:flex;flex-direction:column;height:100%;overflow:hidden;position:rel
 .opt .n{color:var(--mut);font-size:13px;font-variant-numeric:tabular-nums}
 .ck{width:16px;height:16px;border:1.5px solid var(--mut);border-radius:2px;flex:none;display:grid;place-items:center}
 .opt.on .ck{background:var(--sec);border-color:var(--sec)}
-.opt.on .ck::after{content:'';width:8px;height:4px;border:2px solid #fff;border-top:0;border-right:0;transform:translateY(-1px) rotate(-45deg)}
+.opt.on .ck::after{content:'';width:8px;height:4px;border:2px solid var(--on-sec,#fff);border-top:0;border-right:0;transform:translateY(-1px) rotate(-45deg)}
 .rd{width:16px;height:16px;border:1.5px solid var(--mut);border-radius:50%;flex:none}
 .opt.on .rd{border:5px solid var(--sec)}
 .cf{position:fixed;left:50%;top:calc(var(--barh,70px) + 14px);transform:translate(-50%,-8px) scale(.96);opacity:0;pointer-events:none;transition:opacity .25s,transform .35s cubic-bezier(.22,1,.36,1);background:var(--sf2);border:1px solid var(--sec);border-radius:6px;padding:11px 16px 13px;display:flex;flex-direction:column;align-items:stretch;gap:9px;width:300px;text-align:center;z-index:7;white-space:nowrap}
@@ -140,8 +142,10 @@ main{display:flex;flex-direction:column;height:100%;overflow:hidden;position:rel
 .wall{columns:var(--dw,220px);column-gap:12px}
 .card{break-inside:avoid;margin:0 0 22px;background:none;border:0;border-radius:0;cursor:pointer;display:block;width:100%;text-align:left;padding:0;color:inherit}
 .card.txt{background:var(--sf);border-radius:3px;padding:16px 14px 14px}
-.card .nm{text-decoration:underline 1px transparent;text-underline-offset:3px;transition:text-decoration-color .2s}
-.card:hover .nm{text-decoration-color:currentColor}
+.op{display:block;width:100%;padding:0;border:0;background:none;text-align:left;font:inherit;letter-spacing:inherit;overflow-wrap:anywhere}
+@supports selector(:has(a)){.op:focus-visible{outline:0}.card:has(.op:focus-visible){outline:2px solid var(--fr);outline-offset:3px}}
+.op{text-decoration:underline 1px transparent;text-underline-offset:3px;transition:text-decoration-color .2s}
+.card:hover .op{text-decoration-color:currentColor}
 .card img{display:block;width:100%;height:auto;border-radius:3px}
 .card.pic .cb{padding:9px 1px 0}
 .nm{font:600 16px/1.12 "Schibsted Grotesk",sans-serif;letter-spacing:-.02em}
@@ -165,7 +169,7 @@ dialog.out{transform:translateX(100%);transition:transform .3s cubic-bezier(.4,0
 .ib:hover{border-color:var(--mut)}
 .ib.dl:hover{color:var(--dng);border-color:color-mix(in srgb,var(--dng) 40%,transparent)}
 .ib.p{background:var(--acc);border-color:var(--acc);color:var(--on-acc,#0A0A0A)}
-.ib.p:hover{background:color-mix(in srgb,var(--acc) 85%,#fff)}
+.ib.p:hover{background:var(--acc-h,color-mix(in srgb,var(--acc) 85%,#fff))}
 #fBack{border-color:transparent}
 #fBack:hover{border-color:var(--ln)}
 .ib .m{display:none}
@@ -177,6 +181,7 @@ body.side main{margin-right:440px}
 .fm{padding:20px;display:grid;gap:12px;align-content:start}
 .fm label{display:grid;gap:4px;font-size:13px;color:var(--mut)}
 .fm input,.fm select,.fm textarea{background:var(--bg);border:1px solid var(--ln);border-radius:6px;padding:9px 10px;font-size:16px;color:var(--ink);width:100%}
+.nmf .lnk{padding:8px 0}
 .fm textarea{resize:vertical;min-height:60px}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .cl{display:grid;margin-top:8px}
@@ -244,7 +249,7 @@ body.side main{margin-right:440px}
 .sb .acts{display:flex;gap:8px;flex-wrap:wrap}
 .sb hr{border:0;border-top:1px solid var(--ln);margin:10px 0 0;width:100%}
 .lkb{flex:none;border-color:transparent}.lkb:hover{border-color:var(--ln)}
-.lkf{display:grid;gap:8px}
+.lkf{display:grid;gap:10px}.lkf label{display:grid;gap:4px;font-size:13px;color:var(--mut)}
 .lkf input{background:var(--bg);border:1px solid var(--ln);border-radius:6px;padding:9px 10px;font-size:16px;color:var(--ink);width:100%}
 .ll{display:grid;margin-top:4px}
 .lr{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--ln);min-height:58px}
@@ -276,11 +281,14 @@ body.side main{margin-right:440px}
 .tfl{display:flex;gap:2px}
 /* over the links: only the lit link button and + */
 .tabs.lk .tfl,.tabs.lk .tsep,#lkAdd{display:none}
-.tabs .tb.on{background:color-mix(in srgb,var(--acc) 24%,transparent);color:var(--ink)}
-.tfl .dd,.tfl .dd.on,.tfl #ddCat,.tfl #ddCat.on,.tfl .tog.on{width:38px;height:38px;padding:0;border-color:transparent;background:none;border-radius:999px;justify-content:center;color:var(--ink)}
+.tabs .tb.on{background:color-mix(in srgb,var(--acc) 24%,transparent);color:var(--fr)}
+.tfl .dd,.tfl .dd.on,.tfl #ddCat,.tfl #ddCat.on,.tfl .tog.on{width:44px;height:44px;padding:0;border-color:transparent;background:none;border-radius:999px;justify-content:center;color:var(--ink)}
 .tfl .dd .lb,.tfl .dd.on .lb,.tfl .dd .chev{display:none}
 .tfl .dd .ic,.tfl .dd.on .ic{display:block}.tfl .dd .eu1,.tfl .dd.on .eu1{display:inline}.tfl .dd .tri,.tfl .dd.on .tri{display:flex}
 .tfl .dd.on,.tfl .tog.on,.tfl #ddCat.on{background:color-mix(in srgb,var(--acc) 24%,transparent)}
+/* lit icons: same accent for all, filled when the drawing allows it */
+.tfl .dd.on .ic:not(.tri),.tabs .tb.on{color:var(--fr)}.tfl .tog.on .ic path,.tfl #ddCat.on .ic rect{fill:var(--fr)}
+.tfl .dd.on .eu1{font-weight:700;font-size:17px}.tabs .tb.on svg{stroke-width:2.8}
 .tfl .dd[aria-expanded=true]{background:var(--sf2)}
 .tabs{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .tfl .dd{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:transform .18s cubic-bezier(.22,1,.36,1),background .2s}
@@ -294,7 +302,7 @@ body.side main{margin-right:440px}
 .pop.in{transform:none}
 body:has(#dlg[open]) .tabs,body:has(#set[open]) .tabs{display:none}
 .toast{bottom:calc(76px + env(safe-area-inset-bottom))}
-#lnk .sb{padding-bottom:calc(130px + env(safe-area-inset-bottom))}
+#lnk .sb{padding-bottom:calc(142px + env(safe-area-inset-bottom))}
 .app{grid-template-columns:minmax(0,1fr)}
 .brand{display:none}
 .bar{padding:12px 16px;padding-top:max(12px,env(safe-area-inset-top))}
@@ -315,7 +323,7 @@ body:has(#dlg[open]) .tabs,body:has(#set[open]) .tabs{display:none}
 .bar{position:fixed}
 .wall{columns:var(--mc,2);column-gap:10px}
 html.z1 .card.txt .nm{font-size:28px}html.z1 .nm{font-size:18px}
-html.dense .wall{column-gap:4px}html.dense .card{margin-bottom:4px}html.dense .card.pic .cb,html.dense .card .go{display:none}
+html.dense .wall{column-gap:4px}html.dense .card{margin-bottom:4px}html.dense .card.pic{position:relative}html.dense .card.pic .cb{position:absolute;inset:0;padding:0;overflow:hidden;opacity:0}html.dense .card .go{display:none}
 html.dense .card.txt{padding:8px 7px}html.dense .card.txt .nm{font-size:12px;line-height:1.15}html.dense .card.txt .meta{display:none}
 .card{margin-bottom:16px}
 .card.txt .nm{font-size:20px}
@@ -328,16 +336,24 @@ body.side main{margin-right:0}
 .pz{min-height:170px}
 .fm{gap:10px;padding:16px}
 /* one-handed: the menu is a vertical rail on the right edge, low, under the thumb; + sits at the bottom */
-.tabs{left:auto;right:calc(10px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));transform:none;flex-direction:column;align-items:center;border-radius:25px}
+.tabs{left:auto;right:calc(10px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));transform:none;flex-direction:column;align-items:center;border-radius:27px}
 .tabs.hide{transform:translateX(calc(100% + 30px))}
 .tfl{flex-direction:column}
 .tsep{width:auto;height:1px;align-self:stretch;margin:3px 7px}
-.tabs .tb{width:38px;height:38px;padding:0;justify-content:center;font-size:0;gap:0}
-.tabs .add{width:38px;height:38px;border-radius:999px;margin-top:4px;font-size:22px;color:var(--on-acc,#0A0A0A);background:var(--acc)}
-.pop{left:auto!important;right:calc(66px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));transform-origin:bottom right;transform:translateX(8px) scale(.96)}
-.cf{left:auto;right:calc(66px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));width:min(300px,calc(100vw - 86px));transform:translateX(8px) scale(.96)}
+.tabs .tb{width:44px;height:44px;padding:0;justify-content:center;font-size:0;gap:0}
+.tabs .add{width:44px;height:44px;border-radius:999px;margin-top:4px;font-size:22px;color:var(--on-acc,#0A0A0A);background:var(--acc)}
+.pop{left:auto!important;right:calc(72px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));transform-origin:bottom right;transform:translateX(8px) scale(.96)}
+.cf{left:auto;right:calc(72px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));width:min(300px,calc(100vw - 92px));transform:translateX(8px) scale(.96)}
 .cf.show{transform:none}
-.toast{left:12px;right:auto;transform:none;bottom:calc(14px + env(safe-area-inset-bottom));max-width:calc(100% - 90px)}
+.toast{left:12px;right:auto;transform:none;bottom:calc(14px + env(safe-area-inset-bottom));max-width:calc(100% - 96px)}
+}
+/* fingers: 44px targets; the link arrow and the colour dots keep their size and get a larger touch zone */
+@media(pointer:coarse){
+.go,.toast button{position:relative}.go::after{content:'';position:absolute;inset:-9px}.toast button::after{content:'';position:absolute;inset:-12px}
+.ib,.cl .ib,.lr .ib{width:44px;height:44px}.grip.ib{width:36px}
+.pill,.btn,.opt,.cl .btn{min-height:44px}.pophd .lnk,.nmf .lnk{min-height:44px;padding:0 12px}.nmf .lnk{padding:0}
+.fm .sw{grid-template-columns:repeat(6,1fr);gap:12px 0}.fm .sw .dot{width:32px;justify-self:center}.fm .sw .dot::after{content:'';position:absolute;inset:-6px}
+.tsw{width:44px;height:44px}
 }
 @media(prefers-reduced-motion:reduce){.card,.search,.pop,.dd,.dd .chev{transition:none}.pop.stag .opt,.pop.stag .co{animation:none}}
 </style>
@@ -345,18 +361,19 @@ body.side main{margin-right:0}
 <body>
 <div class="app">
 <main>
+  <h1 class="vh">Mon book</h1>
   <div class="bar">
     <div class="fl" id="fl">
     <label class="search" id="srch" title="Chercher" aria-label="Chercher"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="Chercher un nom, une marque, un tag…" autocomplete="off"></label>
-    <button class="dd" id="ddCat" data-dd="cat" aria-label="Catégorie" aria-haspopup="listbox" aria-expanded="false" title="Fais défiler pour changer de catégorie"><svg class="ic cic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg><span class="lb" id="ddCatL">Catégorie</span><svg class="chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
-    <button class="dd" id="ddCol" data-dd="col" aria-label="Couleurs" title="Fais défiler pour passer d'une couleur à l'autre" aria-haspopup="listbox" aria-expanded="false"><span class="ic tri" aria-hidden="true"><i style="background:#e5484d"></i><i style="background:#f5d90a"></i><i style="background:#3e63dd"></i></span><span class="lb" id="ddColL">Couleurs</span><svg class="chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
-    <button class="dd" id="ddPr" data-dd="pr" aria-label="Prix" title="Fais défiler pour passer d'une gamme de prix à l'autre" aria-haspopup="listbox" aria-expanded="false"><span class="ic eu1" aria-hidden="true">€</span><span class="lb" id="ddPrL">Prix</span><svg class="chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+    <button class="dd" id="ddCat" data-dd="cat" aria-label="Catégorie" aria-controls="pop" aria-expanded="false" title="Fais défiler pour changer de catégorie"><svg class="ic cic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg><span class="lb" id="ddCatL">Catégorie</span><svg class="chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+    <button class="dd" id="ddCol" data-dd="col" aria-label="Couleurs" title="Fais défiler pour passer d'une couleur à l'autre" aria-controls="pop" aria-expanded="false"><span class="ic tri" aria-hidden="true"><i style="background:#e5484d"></i><i style="background:#f5d90a"></i><i style="background:#3e63dd"></i></span><span class="lb" id="ddColL">Couleurs</span><svg class="chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+    <button class="dd" id="ddPr" data-dd="pr" aria-label="Prix" title="Fais défiler pour passer d'une gamme de prix à l'autre" aria-controls="pop" aria-expanded="false"><span class="ic eu1" aria-hidden="true">€</span><span class="lb" id="ddPrL">Prix</span><svg class="chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
     <button class="dd tog" id="tgInsp" type="button" aria-pressed="false" title="Afficher seulement les inspirations"><svg class="ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.2h5c0-.9.4-1.7 1.1-2.2A6 6 0 0 0 12 3z"/></svg><span class="lb">Inspiration</span></button>
     </div>
     <button class="ib lkb" id="lkBtn" aria-label="Liens utiles" title="Liens utiles"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg></button>
     <button class="ib sy" id="syBtn" data-s="off" aria-label="Réglages" title="Réglages"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg><i class="st"></i></button>
     <button class="add" id="addBtn" aria-label="Ajouter une fiche"><span aria-hidden="true">+</span><span class="t" aria-hidden="true">&nbsp;Ajouter</span></button>
-    <div class="pop" id="pop" hidden role="listbox"><div id="popList"></div><div class="pophd" id="popHd"><button class="lnk" id="popClr">Effacer</button></div></div>
+    <div class="pop" id="pop" hidden role="group"><div id="popList"></div><div class="pophd" id="popHd"><button class="lnk" id="popClr">Effacer</button></div></div>
   </div>
   <div class="pager" id="pg"><div class="track" id="trk"></div></div>
 </main>
@@ -365,19 +382,20 @@ body.side main{margin-right:0}
 <div class="cf" id="cf"></div>
 <div class="drop" id="drop">Dépose tes photos pour créer des fiches</div>
 <nav class="tabs" id="tabs" aria-label="Affichage et filtres"><div class="tfl" id="tfl"></div><i class="tsep" aria-hidden="true"></i><button type="button" class="tb" id="tbL" aria-label="Liens utiles" title="Liens utiles"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>Liens</button></nav>
+<p class="vh" id="say" role="status"></p>
 <div class="toast" id="toast"><span id="tmsg"></span><button id="tundo">Annuler</button></div>
 <dialog id="dlg" aria-label="Fiche"><div class="edh"><button type="button" class="ib" id="fBack" aria-label="Fermer" title="Fermer (Échap)"><svg class="m" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg><svg class="d" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button><div class="eda"><button type="button" class="ib dl" id="fDel" aria-label="Supprimer la fiche" title="Supprimer la fiche"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button><button type="submit" form="form" class="ib p" id="fSave" aria-label="Enregistrer" title="Enregistrer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg></button></div></div><form class="ed" id="form" method="dialog">
   <div class="pz" id="pz"></div>
   <p class="capn" id="capN" role="status" hidden></p>
   <div class="fm">
     <h2 class="ft" id="fTitle">Nouvelle fiche</h2>
-    <label>Nom<input id="fName" required></label>
+    <div class="nmf"><label>Nom<input id="fName" required></label><button type="button" class="lnk" id="fShort" hidden>Raccourcir le titre</button></div>
     <div class="row"><label>Marque ou artiste<input id="fBrand" list="brands"></label><label>Catégorie<select id="fCat"></select></label></div>
     <label id="ncW" hidden>Nom de la nouvelle catégorie<input id="fNewCat" maxlength="40" placeholder="Ex. Voyage, Vélo, Cuisine"></label>
     <div class="row"><label>Tags<input id="fTags" placeholder="cuir, vintage"></label><label>Lien<input id="fLink" type="url" placeholder="https://"></label></div>
     <div class="prl"><span>Type</span><div class="pr seg" id="fBuy" style="padding:0" role="radiogroup" aria-label="Type de fiche"><button type="button" class="pill" data-fb="0" role="radio">Inspiration</button><button type="button" class="pill" data-fb="1" role="radio">Achat</button></div></div>
-    <div class="buyw" id="fBuyW"><label class="amtl">Prix<span class="amt"><input id="fAmt" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex. 129"><i>€</i></span></label><div class="prl"><div class="pr" id="fPr" style="padding:0" aria-label="Gamme de prix"></div></div></div>
-    <div><div style="font-size:13px;color:var(--mut);margin-bottom:6px">Couleurs <span id="fColNote"></span></div><div class="sw" id="fCol"></div></div>
+    <div class="buyw" id="fBuyW"><label class="amtl">Prix<span class="amt"><input id="fAmt" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex. 129"><i>€</i></span></label><div class="prl"><div class="pr" id="fPr" style="padding:0" role="group" aria-label="Gamme de prix"></div></div></div>
+    <div><div style="font-size:13px;color:var(--mut);margin-bottom:6px">Couleurs <span id="fColNote"></span></div><div class="sw" id="fCol" role="group" aria-label="Couleurs"></div></div>
     <label>Note<textarea id="fNote"></textarea></label>
   </div>
 </form></dialog>
@@ -394,6 +412,10 @@ body.side main{margin-right:0}
     <p>Déduits du nom et de la marque. Avec une clé Gemini gratuite (Google AI Studio), l’IA regarde aussi la photo.</p>
     <label class="cdef">Clé API Gemini · reste sur cet appareil<input id="aiKey" type="password" autocomplete="off" spellcheck="false" placeholder="AIza…"></label>
     <div class="acts" style="margin-top:10px"><button class="btn" id="tgBtn">Taguer les nouvelles fiches</button><button class="btn" id="tdBtn">Ranger les tags</button></div>
+    <hr>
+    <h2>Titres</h2>
+    <p>Retire hashtags, mentions et liens, et garde l’essentiel en 60 caractères. Le texte complet reste dans la note.</p>
+    <div class="acts"><button class="btn" id="ttBtn">Raccourcir les titres trop longs</button></div>
     <hr>
     <p class="thl" style="margin-top:4px">Ordre des fiches</p>
     <div class="pr seg" id="ordSel" style="padding:0;margin-bottom:14px" role="radiogroup" aria-label="Ordre des fiches"><button type="button" class="pill" data-ord="shuf" role="radio">Aléatoire à chaque ouverture</button><button type="button" class="pill" data-ord="new" role="radio">Récentes d’abord</button></div>
@@ -412,9 +434,9 @@ body.side main{margin-right:0}
   <div class="sb">
     <p>Tes sources et sites de référence, synchronisés comme tes fiches.</p>
     <form class="lkf" id="lkF" autocomplete="off" hidden>
-      <input id="lkU" type="text" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="Adresse : https://…" required>
-      <input id="lkN" maxlength="80" placeholder="Nom (facultatif)">
-      <input id="lkD" maxlength="160" placeholder="Note (facultatif)">
+      <label>Adresse<input id="lkU" type="text" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="https://…" required></label>
+      <label>Nom (facultatif)<input id="lkN" maxlength="80"></label>
+      <label>Note (facultatif)<input id="lkD" maxlength="160"></label>
       <div class="acts"><button class="btn p" id="lkOk" type="submit">Ajouter le lien</button><button class="btn" id="lkNo" type="button">Annuler</button></div>
     </form>
     <div class="ll" id="lkL"></div>
@@ -422,6 +444,6 @@ body.side main{margin-right:0}
 </dialog>
 <input type="file" id="imFile" accept=".json,application/json" hidden>
 <datalist id="brands"></datalist>
-<script src="app.js?v=70"></script>
+<script src="app.js?v=71"></script>
 </body>
 </html>
