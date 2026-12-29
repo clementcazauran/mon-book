@@ -57,10 +57,10 @@ const syncCats=()=>{const u=[...new Set([...[...catMeta().values()].filter(c=>!c
   if(o.join('\n')!==ORDER.join('\n'))ORDER.splice(0,ORDER.length,...o);if(F.cat&&!ORDER.includes(F.cat))F.cat=null;idx=Math.max(0,ORDER.indexOf(F.cat));fillCatSel()};
 const fillCatSel=()=>{const sl=$('fCat');const v=sl.value;sl.innerHTML='<option value="">Sans catégorie</option>'+CATS.map(c=>`<option>${esc(c)}</option>`).join('')+'<option value="__new">+ Nouvelle catégorie…</option>';if(v!==undefined)sl.value=v};
 // the wall is updated in place: a card is only replaced when its content changed, so a save or a sync keeps the scroll and the photos already drawn
-const putWall=(w,want)=>{const keys=new Set(want.map(x=>x[0]));for(const e of [...w.children])if(!keys.has(e._k))e.remove();
+const putWall=(w,want)=>{const keys=new Set(want.map(x=>x[0]));const off=w._off||(w._off=new Map());for(const e of [...w.children])if(!keys.has(e._k)){off.set(e._k,e);e.remove()}
   const old=new Map([...w.children].map(e=>[e._k,e]));let at=w.firstElementChild;
-  for(const [k,h] of want){let e=old.get(k);old.delete(k);
-    if(!e||e._h!==h){const t=document.createElement('template');t.innerHTML=h;const n=t.content.firstElementChild;n._k=k;n._h=h;if(e){if(e===at)at=n;e.replaceWith(n)}e=n}
+  for(const [k,h] of want){let e=old.get(k)||off.get(k);old.delete(k);off.delete(k);
+    if(!e||e._h!==h){const t=document.createElement('template');t.innerHTML=h;const n=t.content.firstElementChild;n._k=k;n._h=h;if(e&&e.parentNode){if(e===at)at=n;e.replaceWith(n)}e=n}
     if(e===at)at=at.nextElementSibling;else w.insertBefore(e,at)}};
 // only the category on screen can be reached with the keyboard or a screen reader
 const syncInert=()=>{[...$('trk').children].forEach((s,k)=>{s.inert=k!==idx})};
@@ -112,7 +112,7 @@ const placePop=()=>{if(!pk)return;const p=$('pop'),bt=$(IDS[pk]);p.classList.tog
 let popT;
 const closePop=(anim=true)=>{const p=$('pop');pk=null;Object.values(IDS).forEach(id=>$(id).setAttribute('aria-expanded','false'));p.classList.remove('in','stag');clearTimeout(popT);
   if(anim&&!p.hidden&&!RM.matches)popT=setTimeout(()=>{if(!pk)p.hidden=true},300);else p.hidden=true};
-const openPop=k=>{if(pk===k){closePop();return}closePop(false);pk=k;
+const openPop=k=>{if(pk===k){closePop();return}closePop(false);$('cf').classList.remove('show');pk=k;
   $(IDS[k]).setAttribute('aria-expanded','true');const p=$('pop');placePop();p.hidden=false;p.scrollTop=0;renderPop();
   p.querySelectorAll('.opt,.co').forEach((el,i)=>el.style.setProperty('--i',i));void p.offsetWidth;p.classList.add('in','stag');clearTimeout(popT);popT=setTimeout(()=>p.classList.remove('stag'),700)};
 addEventListener('keydown',e=>{if(e.key==='Escape'&&pk)closePop()});
@@ -123,7 +123,10 @@ let idx=0,cft,last=0;
 const pw_=()=>$('pg').clientWidth;
 const setTrack=(dx,anim)=>{const t=$('trk');t.style.transition=anim&&!RM.matches?`transform 420ms ${EASE}`:'none';t.style.transform=`translate3d(${-idx*pw_()+dx}px,0,0)`};
 let cfHold=false;const cfHide=()=>{clearTimeout(cft);if(!cfHold)cft=setTimeout(()=>$('cf').classList.remove('show'),matchMedia('(pointer:coarse)').matches?1800:900)};
-const showCf=j=>{const cf=$('cf');cf.innerHTML=`<b>${esc(catLbl(ORDER[j]))}</b><span>${ORDER.map((_,i)=>`<i class="${i===j?'on':''}" data-j="${i}"></i>`).join('')}</span>`;cf.classList.add('show');cfHide()};
+// the bubble names the current choice; its row of dots picks one. cfG = what it is showing: number of choices, current one, how to go to another
+let cfG=null;
+const bubble=(lbl,n,j,go,hue)=>{const cf=$('cf');cfG={n,j,go};cf.innerHTML=`<b>${esc(lbl)}</b><span>${Array.from({length:n},(_,i)=>{const h=hue&&hue(i);return `<i class="${i===j?'on':''}${h?' hu':''}"${h?` style="background:${h}"`:''} data-j="${i}"></i>`}).join('')}</span>`;cf.classList.add('show');cfHide()};
+const showCf=j=>bubble(catLbl(ORDER[j]),ORDER.length,j,goTo);
 // light tap under the finger: vibrate() where it exists (Android), otherwise the iOS 18 switch control, whose toggle the iPhone plays as a haptic tick
 const tick=(()=>{let lb=null;return()=>{try{if(navigator.vibrate&&!/iP(hone|ad|od)/.test(navigator.userAgent)){navigator.vibrate(8);return}
   if(!lb){lb=document.createElement('label');lb.setAttribute('aria-hidden','true');lb.style.cssText='position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden;left:-9px;top:0';
@@ -133,12 +136,12 @@ const goTo=(j,anim=true)=>{if(j<0||j>=ORDER.length){setTrack(0,true);return}cons
 const stepCat=d=>goTo(idx+d);
 // bubble = scrubber: the finger's position across the row of dots picks the category, instantly (no slide)
 {let on=false;const cf=$('cf');
-  const pick=x=>{const r=cf.querySelector('span').getBoundingClientRect(),N=ORDER.length,j=Math.max(0,Math.min(N-1,Math.floor((x-r.left)/r.width*N)));if(j!==idx)goTo(j,false)};
+  const pick=x=>{const r=cf.querySelector('span').getBoundingClientRect(),N=cfG.n,j=Math.max(0,Math.min(N-1,Math.floor((x-r.left)/r.width*N)));if(j!==cfG.j)cfG.go(j,false)};
   cf.addEventListener('touchstart',e=>{if(e.touches.length!==1)return;on=true;cfHold=true;clearTimeout(cft);pick(e.touches[0].clientX)},{passive:true});
   cf.addEventListener('touchmove',e=>{if(!on)return;e.preventDefault();pick(e.touches[0].clientX)},{passive:false});
   const end=()=>{on=false;cfHold=false;cfHide()};
   cf.addEventListener('touchend',end);cf.addEventListener('touchcancel',end);
-  cf.addEventListener('click',e=>{const j=e.target.dataset.j;if(j!=null){goTo(+j)}})}
+  cf.addEventListener('click',e=>{const j=e.target.dataset.j;if(j!=null){cfG.go(+j)}})}
 const resist=(dx)=>{const d=dx<0?1:-1;return (idx+d<0||idx+d>=ORDER.length)?dx*.25:dx};
 // touch
 let drag=null;
@@ -189,26 +192,31 @@ let zAcc=0,zT;
 $('pg').addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();zAcc-=e.deltaY;clearTimeout(zT);zT=setTimeout(()=>zAcc=0,200);
   if(Math.abs(zAcc)>45){zStep(zAcc>0?1:-1,e.clientX,e.clientY);zAcc=0}},{passive:false});
 // wheel over Couleurs / Prix: open the palette and step through the choices one at a time, filtering live
-const cycle=(k,d)=>{const pool=items.filter(i=>match(i,k==='col'?'cols':'pr'));
+const choices=k=>{const pr=k==='pr',pool=items.filter(i=>match(i,pr?'pr':'cols'));
   // Prix steps through: all, purchases, €, €€, €€€, €€€€ (one choice at a time)
-  if(k==='pr'){const opts=[null,...(pool.some(isBuy)?['buy']:[]),...[1,2,3,4].filter(v=>pool.some(i=>i.price===v))];
-    const curV=F.pr.size?[...F.pr][0]:F.ty==='buy'?'buy':null;const j=Math.max(0,opts.indexOf(curV))+d;if(j<0||j>=opts.length)return;
-    const v=opts[j];F.pr.clear();F.ty=v==='buy'?'buy':'';if(typeof v==='number')F.pr.add(v);if(pk!==k)openPop(k);render();return}
-  const set=F.cols;const opts=[null,...COLS.map(c=>c[0]).filter(c=>pool.some(i=>i.colors.includes(c)))];
-  const curV=set.size?[...set][0]:null;let j=Math.max(0,opts.indexOf(curV))+d;if(j<0||j>=opts.length)return;
-  set.clear();if(opts[j]!==null)set.add(opts[j]);if(pk!==k)openPop(k);render()};
+  const opts=pr?[null,...(pool.some(isBuy)?['buy']:[]),...[1,2,3,4].filter(v=>pool.some(i=>i.price===v))]:[null,...COLS.map(c=>c[0]).filter(c=>pool.some(i=>i.colors.includes(c)))];
+  const cur=pr?F.pr.size?[...F.pr][0]:F.ty==='buy'?'buy':null:F.cols.size?[...F.cols][0]:null;
+  return {opts,j:Math.max(0,opts.indexOf(cur)),
+    put:v=>{if(pr){F.pr.clear();F.ty=v==='buy'?'buy':'';if(typeof v==='number')F.pr.add(v)}else{F.cols.clear();if(v!==null)F.cols.add(v)}},
+    lbl:v=>pr?v===null?'Tous les prix':v==='buy'?'Tous les achats':`${PR[v-1]} · ${PRL[v-1]}`:v===null?'Toutes les couleurs':v[0].toUpperCase()+v.slice(1),
+    hue:pr?null:i=>opts[i]&&hex(opts[i])}};
+const cycle=(k,d)=>{const c=choices(k),j=c.j+d;if(j<0||j>=c.opts.length)return;c.put(c.opts[j]);if(pk!==k)openPop(k);render()};
+// under the finger only the button and the bubble follow each step; the wall is redrawn once the finger slows down
+let wallT;const wallSoon=()=>{clearTimeout(wallT);wallT=setTimeout(render,80)};
+const showC=c=>bubble(c.lbl(c.opts[c.j]),c.opts.length,c.j,i=>pickC(c,i),c.hue);
+const pickC=(c,j)=>{if(j<0||j>=c.opts.length||j===c.j)return;c.j=j;c.put(c.opts[j]);renderBar();showC(c);wallSoon();tick()};
 const wheelCycle=k=>{let lw=0;return e=>{e.preventDefault();const n=Date.now();if(n-lw<200)return;const v=Math.abs(e.deltaY)>Math.abs(e.deltaX)?e.deltaY:e.deltaX;if(Math.abs(v)<4)return;lw=n;cycle(k,Math.sign(v))}};
 $('ddCol').addEventListener('wheel',wheelCycle('col'),{passive:false});
 // iPhone: drag a finger along Catégorie / Couleurs / Prix to step through the choices (one step every 28px)
 let swiped=0;
 for(const [id,k] of [['ddCat','cat'],['ddCol','col'],['ddPr','pr']]){let t=null;const el=$(id);
-  // in the bottom bar (phone) the finger goes right or up for the next choice; pages switch without sliding so it keeps up
-  const end=()=>{t=null;el.classList.remove('sw')};
+  // in the bottom bar (phone) the finger goes up for the next choice and back down for the previous one, even if the thumb drifts sideways; pages switch without sliding so it keeps up
+  const end=()=>{if(t&&t.ax){cfHold=false;cfHide()}t=null;el.classList.remove('swp')};
   el.addEventListener('touchstart',e=>{if(e.touches.length===1)t={x:e.touches[0].clientX,y:e.touches[0].clientY,ax:null,n:0}},{passive:true});
   el.addEventListener('touchmove',e=>{if(!t)return;const dx=e.touches[0].clientX-t.x,dy=e.touches[0].clientY-t.y,low=!!el.closest('.tabs');
-    if(!t.ax&&Math.hypot(dx,dy)>8){const fl=$('fl');t.ax=Math.abs(dy)>=Math.abs(dx)?'y':!low&&fl.scrollWidth>fl.clientWidth+2?null:'x';if(!t.ax){t=null;return}el.classList.add('sw')}
+    if(!t.ax&&Math.hypot(dx,dy)>8){const fl=$('fl');t.ax=low||Math.abs(dy)>=Math.abs(dx)?'y':fl.scrollWidth>fl.clientWidth+2?null:'x';if(!t.ax){t=null;return}el.classList.add('swp');if(low){closePop(false);cfHold=true;if(k!=='cat'){t.c=choices(k);showC(t.c)}else showCf(idx)}}
     if(!t.ax)return;if(e.cancelable)e.preventDefault();const v=t.ax==='y'?(low?-dy:dy):dx,n=Math.trunc(v/(low?24:28));
-    while(t.n!==n){const d=n>t.n?1:-1;t.n+=d;if(k==='cat')goTo(idx+d,!low);else{cycle(k,d);tick()}swiped=Date.now()}},{passive:false});
+    while(t.n!==n){const d=n>t.n?1:-1;t.n+=d;if(k==='cat'){if(ORDER[idx+d]!==undefined)goTo(idx+d,!low)}else if(t.c)pickC(t.c,t.c.j+d);else{cycle(k,d);tick()}swiped=Date.now()}},{passive:false});
   el.addEventListener('touchend',end,{passive:true});el.addEventListener('touchcancel',end,{passive:true})}
 $('ddPr').addEventListener('wheel',wheelCycle('pr'),{passive:false});
 $('tgInsp').onclick=()=>{if(F.ty==='insp')F.ty='';else{F.ty='insp';F.pr.clear()}closePop();render()};
@@ -231,7 +239,7 @@ srch.addEventListener('transitionend',e=>{if(e.propertyName==='width'){srchMovin
 $('fl').addEventListener('scroll',()=>{if(pk&&!srchMoving)closePop()},{passive:true});
 new ResizeObserver(()=>document.documentElement.style.setProperty('--barh',$('pop').parentElement.offsetHeight+'px')).observe(document.querySelector('.bar'));
 const ph=()=>{$('q').placeholder=innerWidth>760?'Chercher un nom, une marque, un tag…':'Chercher'};ph();
-addEventListener('resize',()=>{ph();if(pk)closePop()});
+let rzW=innerWidth;addEventListener('resize',()=>{ph();if(pk&&innerWidth!==rzW)closePop();rzW=innerWidth});
 // colour detection: sample pixels, bucket each into one of 12 names
 const hslOf=(r,g,b)=>{r/=255;g/=255;b/=255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2,d=mx-mn;const s=d?d/(1-Math.abs(2*l-1)):0;let h=0;if(d){h=mx===r?((g-b)/d)%6:mx===g?(b-r)/d+2:(r-g)/d+4;h=(h*60+360)%360}return [h,s,l]};
 const cls=(h,s,l)=>{if(l<.14)return 'noir';if(l>.9)return 'blanc';if(s<.16)return l<.3?'noir':l>.8?'blanc':'gris';
@@ -328,7 +336,7 @@ const bulk=async files=>{const imgs=[...files].filter(f=>f.type.startsWith('imag
   let n=0;for(const f of imgs){try{const r=await analyse(f);r.img=await storeImg(r.img);items.unshift({id:'n'+Date.now()+n,cat:F.cat===NOCAT?'':F.cat||defCat(),name:f.name.replace(/\.[^.]+$/,'').replace(/[-_]+/g,' '),brand:'',price:0,tags:[],link:'',note:'',...r,u:Date.now()});n++}catch(e){}}
   if(save())toast(n?`${n} fiche${n>1?'s':''} ajoutée${n>1?'s':''}`:'Impossible de lire ces photos. Essaie des JPG ou des PNG.');render()};
 $('file').onchange=e=>{const fs=e.target.files;if(fileMode==='edit')photo(fs[0]);else bulk(fs);e.target.value=''};
-$('addBtn').onclick=()=>openAsk();
+$('addBtn').onclick=()=>{if(PHONE.matches&&$('lnk').open)UI.lkAdd();else openAsk()};
 let dc=0;
 // what was dropped: image files, or an image dragged from a web page (its address, plus the link around it if any)
 const readDrop=dt=>{const fs=[...dt.files].filter(f=>f.type.startsWith('image/'));if(fs.length)return {files:fs};
@@ -347,9 +355,14 @@ addEventListener('dragleave',()=>{if(--dc<=0){dc=0;$('drop').style.display='none
 addEventListener('dragover',e=>e.preventDefault());
 addEventListener('drop',e=>{e.preventDefault();dc=0;$('drop').style.display='none';onDrop(e,$('dlg').open?'edit':'bulk')});
 // filters
+// phone: a tap on € shows all the purchases (or clears the price filter), a double tap also opens the panel, with the filter that was on kept
+let prAt=0,prWas=null;
+const tapPr=()=>{const n=Date.now();if(pk==='pr'){prAt=0;closePop();return}
+  if(n-prAt<450){prAt=0;F.ty=prWas.ty;F.pr.clear();prWas.pr.forEach(p=>F.pr.add(p));openPop('pr');render();return}
+  const on=F.pr.size||F.ty==='buy';prWas={ty:on?F.ty:'buy',pr:[...F.pr]};prAt=n;F.pr.clear();F.ty=on?'':'buy';closePop();render()};
 document.addEventListener('click',e=>{if(e.target.closest('a'))return;const cd=e.target.closest('.card[data-id]');if(cd){openAsk(items.find(i=>i.id===cd.dataset.id));return}const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(UI[b.id]){UI[b.id]();return}
-  if(d.dd){if(Date.now()-swiped<400)return;openPop(d.dd);return}
+  if(d.dd){if(Date.now()-swiped<400)return;if(d.dd==='pr'&&PHONE.matches)tapPr();else openPop(d.dd);return}
   if('cat' in d&&!b.closest('dialog')){goTo(ORDER.indexOf(d.cat||null));return}
   else if(d.col){F.cols.has(d.col)?F.cols.delete(d.col):F.cols.add(d.col)}
   else if(d.pr){const p=+d.pr;F.pr.has(p)?F.pr.delete(p):F.pr.add(p);if(F.ty==='insp')F.ty=''}
@@ -680,7 +693,7 @@ $('lkF').addEventListener('submit',e=>{e.preventDefault();const url=normUrl($('l
   if(lkEd){const l=links.find(x=>x.id===lkEd);if(l)Object.assign(l,{url,name,note,u})}
   else{if(links.some(l=>l.url===url)){toast('Ce lien est déjà dans ta liste.');return}sortLinks();links.unshift({id:'k'+u,url,name,note,u,o:links.length?links[0].o-1:0})}
   save();lkReset()});
-$('pg').addEventListener('scroll',e=>{const t=e.target;if(!t.classList||!t.classList.contains('panel'))return;const y=t.scrollTop,d=y-(t._y||0);t._y=y;if(Math.abs(d)<6||pk)return;$('tabs').classList.toggle('hide',d>0&&y>80)},true);
+$('pg').addEventListener('scroll',e=>{const t=e.target;if(!t.classList||!t.classList.contains('panel'))return;const y=t.scrollTop,d=y-(t._y||0);t._y=y;if(Math.abs(d)<6||pk||$('lnk').open)return;$('tabs').classList.toggle('hide',d>0&&y>80)},true);
 // on a phone the filters live in the bottom bar, within thumb reach
 const PHONE=matchMedia('(max-width:760px)');
 const placeFl=()=>{const to=PHONE.matches?$('tfl'):$('fl');if(PHONE.matches)$('tabs').appendChild($('addBtn'));else $('pop').before($('addBtn'));if(['ddCat','ddCol','ddPr','tgInsp'].every(id=>$(id).parentElement===to))return;closePop(false);for(const id of ['ddCat','ddCol','ddPr','tgInsp'])to.appendChild($(id))};
@@ -690,7 +703,9 @@ $('lkL').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   if(b.dataset.lke){const l=links.find(x=>x.id===b.dataset.lke);if(!l)return;lkEd=l.id;$('lkU').value=l.url;$('lkN').value=l.name;$('lkD').value=l.note;$('lkOk').textContent='Enregistrer';drawLinks();lkShow();return}
   if(b.dataset.lkd){const i=links.findIndex(x=>x.id===b.dataset.lkd);if(i<0)return;const [gone]=links.splice(i,1);tomb=tomb.filter(t=>t.id!==gone.id);tomb.push({id:gone.id,u:Date.now()});if(lkEd===gone.id)lkReset();save();drawLinks();
     toast('Lien supprimé',()=>{tomb=tomb.filter(t=>t.id!==gone.id);links.splice(Math.min(i,links.length),0,{...gone,u:Date.now()});save();drawLinks()})}});
-const setTabs=l=>{$('tabs').classList.remove('hide');if(l)closePop()};
+// phone: over the links the rail keeps only the link button (lit, tap to go back) and + (adds a link)
+const setTabs=l=>{$('tabs').classList.remove('hide');$('tabs').classList.toggle('lk',l);$('tbL').classList.toggle('on',l);$('tbL').setAttribute('aria-pressed',l);
+  $('addBtn').setAttribute('aria-label',l&&PHONE.matches?'Ajouter un lien':'Ajouter une fiche');if(l){closePop();$('cf').classList.remove('show')}};
 const addLinkExt=d=>{const url=normUrl(d&&d.url);if(!url)return;openLk();
   if(d.via==='url'){lkEd=null;$('lkU').value=url;$('lkN').value=String(d.name||'').replace(/\s+/g,' ').trim().slice(0,80);$('lkD').value='';$('lkOk').textContent='Ajouter le lien';lkShow();$('lkOk').focus();toast('Vérifie ce lien avant de l’ajouter.');return}
   if(links.some(l=>l.url===url)){toast('Ce lien est déjà dans Liens utiles.');return}
@@ -720,7 +735,7 @@ const exportFile=async()=>{const out=[];for(const it of items){const x={...it};i
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`mon-book-${new Date().toISOString().slice(0,10)}.json`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)};
 $('imFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)importFile(f)};
 const UI={
-  syBtn:openSet,syEmpty:openSet,setBack:closeSet,lkBtn:openLk,tbL:openLk,lkBack:()=>closeLk(),lkNo:lkReset,lkAdd:()=>{if(lkEd)lkReset();lkShow()},
+  syBtn:openSet,syEmpty:openSet,setBack:closeSet,lkBtn:openLk,tbL:()=>$('tabs').classList.contains('lk')?closeLk():openLk(),lkBack:()=>closeLk(),lkNo:lkReset,lkAdd:()=>{if(lkEd)lkReset();lkShow()},
   syGo:()=>{if(stat==='auth'||!A.get().on||!token())connect(false);else sync()},
   syOff:()=>{const t=A.get().t;if(t)fetch('https://oauth2.googleapis.com/revoke?token='+encodeURIComponent(t),{method:'POST'}).catch(()=>{});A.set({});folderId=null;setStat('off');toast('Google Drive déconnecté. Tes fiches restent sur cet appareil.')},
   imBtn:()=>$('imFile').click(),
