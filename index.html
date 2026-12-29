@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
-<script src="boot.js?v=68"></script>
+<script src="boot.js?v=69"></script>
 <title>Mon book</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -24,14 +24,14 @@
    TYPE Schibsted Grotesk for names (editorial grotesque), IBM Plex Sans for UI, IBM Plex Mono for prices and metadata (product-label feel)
    LAYOUT one toolbar (search, category, tags, colours, price, add) over the wall; phone: icon-only filters, floating + */
 body,.bar,.dd,.card.txt,dialog{transition:background-color .35s,border-color .35s}
-:root{color-scheme:dark;--bg:#0A0A0A;--sec:#8C271E;--acc:#FF8811;--sf:#160e0d;--sf2:#1e1210;--ln:#36201c;--ink:#f4efec;--mut:#a9958f;--mix:color-mix(in srgb,#8C271E 55%,#FF8811)}
+:root{color-scheme:dark;--bg:#0A0A0A;--sec:#8C271E;--acc:#FF8811;--sf:#160e0d;--sf2:#1e1210;--ln:#36201c;--ink:#f4efec;--mut:#a9958f;--mix:color-mix(in srgb,#8C271E 55%,#FF8811);--dng:#ff8a75;--fr:var(--acc)}
 ::selection{background:var(--sec);color:#fff}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
-:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+:focus-visible{outline:2px solid var(--fr);outline-offset:2px}
 .app{height:100%}
 .brand{font:600 21px/1 "Schibsted Grotesk",sans-serif;letter-spacing:-.025em;padding-right:10px;flex:none;white-space:nowrap}
 .sec{margin-bottom:22px}
@@ -160,7 +160,7 @@ dialog.out{transform:translateX(100%);transition:transform .3s cubic-bezier(.4,0
 .eda{display:flex;gap:8px}
 .ib{width:42px;height:42px;display:grid;place-items:center;padding:0;background:none;border:1px solid var(--ln);border-radius:6px;color:var(--ink);transition:border-color .2s,color .2s,background .2s}
 .ib:hover{border-color:var(--mut)}
-.ib.dl:hover{color:#ff8a75;border-color:#ff8a7566}
+.ib.dl:hover{color:var(--dng);border-color:color-mix(in srgb,var(--dng) 40%,transparent)}
 .ib.p{background:var(--acc);border-color:var(--acc);color:var(--on-acc,#0A0A0A)}
 .ib.p:hover{background:color-mix(in srgb,var(--acc) 85%,#fff)}
 #fBack{border-color:transparent}
@@ -185,7 +185,7 @@ body.side main{margin-right:440px}
 .cl input{flex:1;min-width:0;background:var(--bg);border:1px solid var(--ln);border-radius:6px;padding:8px 10px;font-size:16px;color:var(--ink)}
 .cl .hint{flex-basis:100%;font-size:13px;color:var(--mut);margin:0}
 .cl .ask{flex-basis:100%;margin:0;color:var(--ink)}
-.cl .btn.dang{color:#ff8a75;border-color:#ff8a7566}
+.cl .btn.dang{color:var(--dng);border-color:color-mix(in srgb,var(--dng) 40%,transparent)}
 .cl .cadd{margin-top:12px;justify-self:start}
 .th{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
 .tsw{width:40px;height:40px;border-radius:50%;border:1px solid color-mix(in srgb,var(--ink) 25%,transparent);padding:0;cursor:pointer;display:block;overflow:hidden}
@@ -207,7 +207,7 @@ body.side main{margin-right:440px}
 .amt{position:relative;display:block}.amt input{padding-right:28px}.amt i{position:absolute;right:11px;top:50%;transform:translateY(-50%);font-style:normal;color:var(--mut);pointer-events:none}
 .btn{border:1px solid var(--ln);background:none;border-radius:6px;padding:9px 14px;min-height:42px}
 .btn.p{background:var(--acc);color:var(--on-acc,#0A0A0A);border-color:var(--acc);font-weight:600}
-.btn.d{color:#ff8a75;border-color:#ff8a7544}
+.btn.d{color:var(--dng);border-color:color-mix(in srgb,var(--dng) 27%,transparent)}
 .ft{font:600 26px/1.05 "Schibsted Grotesk",sans-serif;letter-spacing:-.025em;margin:0}
 .chg{position:absolute;left:12px;bottom:12px;background:#000b;color:#fff;border-radius:6px;padding:6px 10px;font-size:13px}
 .capn{margin:0;padding:10px 20px 0;font-size:13px;line-height:1.4;color:var(--mut)}
@@ -221,7 +221,7 @@ body.side main{margin-right:440px}
 .go:hover{color:var(--ink)}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:6px;display:none;gap:14px;align-items:center;z-index:9;font-size:14px;max-width:calc(100% - 32px)}
 .toast button{background:none;border:0;color:var(--bg);font-weight:600;text-decoration:underline}
-.drop{position:fixed;inset:0;background:#0d0d0fdd;border:2px dashed var(--mut);display:none;place-items:center;z-index:8;font:600 26px "Schibsted Grotesk",sans-serif;letter-spacing:-.02em}
+.drop{position:fixed;inset:0;background:color-mix(in srgb,var(--bg) 87%,transparent);border:2px dashed var(--mut);display:none;place-items:center;z-index:8;font:600 26px "Schibsted Grotesk",sans-serif;letter-spacing:-.02em}
 /* app: safe areas (iPhone notch / home bar), sync button, settings panel */
 .bar{padding-top:max(14px,env(safe-area-inset-top))}
 .edh{padding-top:max(10px,env(safe-area-inset-top))}
@@ -417,6 +417,6 @@ body.side main{margin-right:0}
 </dialog>
 <input type="file" id="imFile" accept=".json,application/json" hidden>
 <datalist id="brands"></datalist>
-<script src="app.js?v=68"></script>
+<script src="app.js?v=69"></script>
 </body>
 </html>
