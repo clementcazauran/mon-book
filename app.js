@@ -75,7 +75,7 @@ let wallSig='',wallGen=0,wallOf=null,nearT;
 const fill=k=>{const p=$('trk').children[k];if(!p||!wallOf||p._g===wallGen)return;p._g=wallGen;const y=p._s===wallSig?p.scrollTop:0;p._s=wallSig;putWall(p.firstElementChild,wallOf(p._c));if(p.scrollTop!==y)p.scrollTop=y};
 const near=()=>{fill(idx);fill(idx-1);fill(idx+1)};
 const render=()=>{
-  applyTheme();syncCats();renderBar();if($('set').open)drawCats();
+  applyTheme();syncCats();renderBar();if($('set').open){drawCats();drawAi()}
   const card=(it,pc)=>{
     const im=thumb(it);return `<div class="card ${im?'pic':'txt'}" data-id="${esc(it.id)}">${im?`<img src="${esc(im)}" alt="" decoding="async">`:''}<div class="cb"><div class="ct"><div class="top"><div class="nm"><button type="button" class="op">${esc(it.name)}</button></div></div><div class="meta"><span>${esc(it.brand&&it.brand!==it.name?it.brand:pc?'':it.cat||'Sans catégorie')}</span></div></div>${safe(it.link)?`<a class="go" href="${esc(it.link)}" target="_blank" rel="noopener" aria-label="Ouvrir le site de ${esc(it.brand||it.name)}" title="Ouvrir le site"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>`:''}</div></div>`};
   const filt=F.cols.size||F.pr.size||F.ty;
@@ -424,7 +424,7 @@ document.addEventListener('pointerdown',e=>{const t=e.target;if(pk&&!$('pop').co
 let tt,sayT;const HOV=matchMedia('(hover:hover)');
 const say=m=>{$('say').textContent='';clearTimeout(sayT);sayT=setTimeout(()=>$('say').textContent=m,60)};
 const toast=(m,undo,lbl='Annuler')=>{const box=$('toast'),off=()=>{if(HOV.matches&&box.matches(':hover')||box.contains(document.activeElement)){tt=setTimeout(off,1500);return}box.style.display='none'};
-  $('tmsg').textContent=m;$('tundo').textContent=lbl;$('tundo').style.display=undo?'':'none';$('tundo').onclick=()=>{undo();box.style.display='none'};box.style.display='flex';
+  $('tmsg').textContent=m.replace(/« /g,'«\u00a0').replace(/ »/g,'\u00a0»');$('tundo').textContent=lbl;$('tundo').style.display=undo?'':'none';$('tundo').onclick=()=>{undo();box.style.display='none'};box.style.display='flex';
   say(undo?`${m}. Bouton ${lbl} disponible.`.replace('..','.'):m);clearTimeout(tt);tt=setTimeout(off,undo?10000:4000)};
 // ---- Google Drive sync ----
 // The book lives in a visible Drive folder the app creates (found by an app tag, so renaming it is harmless):
@@ -678,15 +678,15 @@ const aiName=async(auto,full)=>{if(!aiKey()||!draft||!draft.img||aiBusy===draft.
   titleHint()};
 $('fAi').onclick=()=>aiName();
 // every Short already in the book, once each (undoable, the old title goes to the note)
-const aiShorts=async()=>{const b=$('taBtn');if(b.disabled)return;if(!aiKey()){toast('Ajoute d’abord ta clé Gemini, dans « Tags automatiques ».');$('aiKey').focus();return}
+const aiShorts=async()=>{const b=$('taBtn');if(b.disabled)return;if(!aiKey()){toast('Ajoute d’abord ta clé Gemini.');drawAi(1);$('aiKey').focus();return}
   const L=items.filter(i=>i.img&&!i.tt&&(ytId(i.link)||{}).short),old=new Map();if(!L.length){toast('Tous les Shorts ont déjà un titre d’après la photo');return}
   b.disabled=true;aiWarned=false;let done=0,fail=0;
-  for(let i=0;i<L.length;i+=8){b.textContent=`Titres IA… ${done}/${L.length}`;
+  for(let i=0;i<L.length;i+=8){aiSay('ta',`Lecture ${done}/${L.length}…`);
     try{const g=[];for(const it of L.slice(i,i+8)){const blob=await blobOf(it).catch(()=>null);if(blob)g.push({it,blob})}
       if(g.length){const out=await aiTitles(g);fail=0;g.forEach(({it:{id}},j)=>{const it=items.find(x=>x.id===id);if(!it||!out[j])return;old.set(id,[it.name,it.note]);if(out[j]!==it.name){it.note=noteWith(it.note,it.name.trim());it.name=out[j]}it.tt=1;it.u=Date.now()});save();render()}}
     catch(e){if(++fail>1||aiWarned)break}
     done=Math.min(L.length,i+8)}
-  b.disabled=false;b.textContent='Titrer les Shorts d’après la photo';const n=old.size;
+  b.disabled=false;aiSay('ta','');const n=old.size;
   if(n)toast(`${n} Short${n>1?'s':''} sur ${L.length} avec un nouveau titre`,()=>{const t=Date.now();for(const it of items)if(old.has(it.id)){[it.name,it.note]=old.get(it.id);delete it.tt;it.u=t}save();render()});
   else if(!aiWarned)toast('Aucun titre reçu de Gemini. Réessaie dans un moment.')};
 $('taBtn').onclick=aiShorts;
@@ -703,18 +703,27 @@ const tagAll=async()=>{const b=$('tgBtn');if(b.disabled)return;b.disabled=true;c
   const save1=(it,t)=>{const nt=mergeTags(it.tags,t);if(nt.join()!==it.tags.join()){if(!old.has(it.id))old.set(it.id,it.tags);it.tags=nt;it.u=Date.now();n++}};
   let marked=0;for(const it of items)if(!it.tg){save1(it,ruleTags(it));it.tg=1;it.u=Date.now();marked++}if(marked)save();
   if(key){const L=items.filter(i=>i.img&&!i.ai);let done=0;
-    for(let i=0;i<L.length;i+=8){const part=L.slice(i,i+8);b.textContent=`Tags IA… ${done}/${L.length}`;
+    for(let i=0;i<L.length;i+=8){const part=L.slice(i,i+8);aiSay('tg',`Lecture ${done}/${L.length}…`);
       try{const g=[];for(const it of part){let blob=null;try{blob=await blobOf(it)}catch(e){}g.push({it,blob})}
         const out=await aiBatch(g);fail=0;part.forEach((it,j)=>{if(out[j]){save1(it,out[j]);it.ai=1;it.u=Date.now()}});save();render()}
       catch(e){if(++fail>1||aiWarned)break}
-      done=Math.min(L.length,i+8);b.textContent=`Tags IA… ${done}/${L.length}`}}
-  b.disabled=false;b.textContent='Taguer les nouvelles fiches';if(n){save();render()}
+      done=Math.min(L.length,i+8);aiSay('tg',`Lecture ${done}/${L.length}…`)}}
+  b.disabled=false;aiSay('tg','');n=old.size;if(n){save();render()}
   toast(n?`Tags ajoutés sur ${n} fiche${n>1?'s':''}`:'Toutes les fiches sont déjà taguées',n?()=>{const t=Date.now();for(const it of items)if(old.has(it.id)){it.tags=old.get(it.id);delete it.ai;delete it.tg;it.u=t}save();render()}:null)};
 $('tgBtn').onclick=tagAll;
 const drawOrd=()=>{const m=ordMode();$('ordSel').querySelectorAll('[data-ord]').forEach(b=>{const on=b.dataset.ord===m;b.classList.toggle('on',on);b.setAttribute('aria-checked',on);b.tabIndex=on?0:-1})};drawOrd();
 $('ordSel').onclick=e=>{const b=e.target.closest('[data-ord]');if(!b)return;try{localStorage.setItem('mb-order',b.dataset.ord)}catch(err){}RANK.clear();for(const p of $('trk').children)p._s='';drawOrd();render()};$('tdBtn').onclick=tidyAll;$('ttBtn').onclick=tidyTitles;
 $('aiKey').value=aiKey();
-$('aiKey').addEventListener('change',e=>{const v=e.target.value.trim();try{v?localStorage.setItem(AIK,v):localStorage.removeItem(AIK)}catch(err){}aiWarned=false;toast(v?'Clé Gemini enregistrée sur cet appareil':'Clé Gemini retirée')});
+// AI block of the settings: key folded once saved, and what is left to do beside each name
+const aiRun={tg:'',ta:''};
+const aiSay=(k,t)=>{aiRun[k]=t;drawAi()};
+const drawAi=open=>{const key=aiKey();if(open!==undefined){$('aiOn').hidden=!key||!!open;$('aiW').hidden=!!key&&!open}
+  const n=f=>items.reduce((c,i)=>c+(f(i)?1:0),0),tg=n(i=>!i.tg||key&&i.img&&!i.ai),sh=key?n(i=>i.img&&!i.tt&&(ytId(i.link)||{}).short):0,lg=n(i=>longTitle(i.name)&&shortTitle(i.name)!==i.name.trim());
+  $('tgS').textContent=aiRun.tg||(tg?`${tg} à compléter`:'À jour');
+  $('ttS').textContent=aiRun.ta||[sh&&`${sh} Short${sh>1?'s':''}`,lg&&`${lg} trop long${lg>1?'s':''}`].filter(Boolean).join(' · ')||'À jour'};
+$('aiEd').onclick=()=>{drawAi(1);$('aiKey').focus()};
+$('aiKey').addEventListener('keydown',e=>{if(e.key!=='Enter')return;e.preventDefault();$('aiKey').blur();drawAi(0);if(aiKey())$('aiEd').focus()});
+$('aiKey').addEventListener('change',e=>{const v=e.target.value.trim();try{v?localStorage.setItem(AIK,v):localStorage.removeItem(AIK)}catch(err){}aiWarned=false;toast(v?'Clé Gemini enregistrée sur cet appareil':'Clé Gemini retirée');drawAi()});
 // re-run colour detection on every fiche photo (undoable)
 const blobOf=async it=>!it.img?null:it.img.startsWith('h:')?imgGet(it.img.slice(2)):toBlob(it.img);
 const recolor=async()=>{const b=$('rcBtn');if(b.disabled)return;b.disabled=true;const old=new Map();let n=0,k=0;const L=items.filter(i=>i.img);
@@ -726,7 +735,7 @@ const recolor=async()=>{const b=$('rcBtn');if(b.disabled)return;b.disabled=true;
 $('rcBtn').onclick=recolor;
 $('catL').addEventListener('input',catHint);
 $('catL').addEventListener('keydown',e=>{if(e.target.matches('[data-ci]')){if(e.key==='Enter'){e.preventDefault();catOk()}else if(e.key==='Escape'){e.stopPropagation();catEd=null;drawCats(1)}}});
-const openSet=()=>{catEd=null;drawCats(1);drawTheme();if($('dlg').open){closeEd(false,true);if($('dlg').open)return}closeLk(true);const d=$('set');drawSync();$('instHint').hidden=!(/iP(hone|ad|od)/.test(navigator.userAgent)&&!navigator.standalone);d.classList.remove('out');clearTimeout(setT);if(!d.open){d.show();document.body.classList.add('side');requestAnimationFrame(()=>setTrack(0,false))}};
+const openSet=()=>{catEd=null;drawCats(1);drawTheme();drawAi(0);if($('dlg').open){closeEd(false,true);if($('dlg').open)return}closeLk(true);const d=$('set');drawSync();$('instHint').hidden=!(/iP(hone|ad|od)/.test(navigator.userAgent)&&!navigator.standalone);d.classList.remove('out');clearTimeout(setT);if(!d.open){d.show();document.body.classList.add('side');requestAnimationFrame(()=>setTrack(0,false))}};
 const closeSet=swap=>{const d=$('set');if(!d.open)return;if(swap===true){clearTimeout(setT);d.close();d.classList.remove('out');return}const fin=()=>{d.close();d.classList.remove('out');document.body.classList.remove('side');setTrack(0,false)};if(RM.matches){fin();return}d.classList.add('out');clearTimeout(setT);setT=setTimeout(fin,300)};
 // ---- useful links: a list of sites, synced in book.json like the fiches ----
 let lkT,lkEd=null;

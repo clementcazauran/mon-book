@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
-<script src="boot.js?v=72"></script>
+<script src="boot.js?v=73"></script>
 <title>Mon book</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -228,7 +228,7 @@ body.side main{margin-right:440px}
 .go{flex:none;display:grid;place-items:center;color:var(--mut);padding:6px;margin:-6px -6px -6px 0;border-radius:6px}
 .go:hover{color:var(--ink)}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:6px;display:none;gap:14px;align-items:center;z-index:9;font-size:0.875rem;max-width:calc(100% - 32px)}
-.toast button{background:none;border:0;color:var(--bg);font-weight:600;text-decoration:underline}
+#tmsg{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}.toast button{flex:none;white-space:nowrap;padding:4px 0;background:none;border:0;color:var(--bg);font-weight:600;text-decoration:underline}
 .drop{position:fixed;inset:0;background:color-mix(in srgb,var(--bg) 87%,transparent);border:2px dashed var(--mut);display:none;place-items:center;z-index:8;font:600 1.625rem "Schibsted Grotesk",sans-serif;letter-spacing:-.02em}
 /* app: safe areas (iPhone notch / home bar), sync button, settings panel */
 .bar{padding-top:max(14px,env(safe-area-inset-top))}
@@ -246,6 +246,8 @@ body.side main{margin-right:440px}
 .sb{padding:20px;display:grid;gap:12px;align-content:start}
 .sb h2{font:600 1.375rem/1.1 "Schibsted Grotesk",sans-serif;letter-spacing:-.02em;margin:10px 0 0}
 .sb p{margin:0;color:var(--mut);font-size:0.875rem}
+.aik{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:0.875rem}.aik .lnk{flex:none;padding:6px 0}
+.aig{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:baseline;margin-top:6px}.aig b{font-weight:600}.aig span{justify-self:end;text-align:right;font-size:0.8125rem;color:var(--mut);font-variant-numeric:tabular-nums}.aig .btn{padding-inline:8px;align-self:stretch}.aig .btn:disabled{opacity:.55;cursor:default}
 .sb .acts{display:flex;gap:8px;flex-wrap:wrap}
 .sb hr{border:0;border-top:1px solid var(--ln);margin:10px 0 0;width:100%}
 .lkb{flex:none;border-color:transparent}.lkb:hover{border-color:var(--ln)}
@@ -344,13 +346,15 @@ body.side main{margin-right:0}
 .pop{left:auto!important;right:calc(72px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));transform-origin:bottom right;transform:translateX(8px) scale(.96)}
 .cf{left:auto;right:calc(72px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));width:min(300px,calc(100vw - 92px));transform:translateX(8px) scale(.96)}
 .cf.show{transform:none}
-.toast{left:12px;right:auto;transform:none;bottom:calc(14px + env(safe-area-inset-bottom));max-width:calc(100% - 96px)}
+.toast{left:12px;right:auto;transform:none;bottom:calc(14px + env(safe-area-inset-bottom));width:max-content;max-width:calc(100% - 96px)}
+/* no icon rail over the panels: the message can use the full width */
+body:has(dialog[open]) .toast{max-width:calc(100% - 24px)}
 }
 /* fingers: 44px targets; the link arrow and the colour dots keep their size and get a larger touch zone */
 @media(pointer:coarse){
 .go,.toast button{position:relative}.go::after{content:'';position:absolute;inset:-9px}.toast button::after{content:'';position:absolute;inset:-12px}
 .ib,.cl .ib,.lr .ib{width:44px;height:44px}.grip.ib{width:36px}
-.pill,.btn,.opt,.cl .btn{min-height:44px}.pophd .lnk,.nmf .lnk{min-height:44px;padding:0 12px}.nmf .lnk{padding:0}
+.pill,.btn,.opt,.cl .btn{min-height:44px}.pophd .lnk,.nmf .lnk,.aik .lnk{min-height:44px;padding:0 12px}.nmf .lnk,.aik .lnk{padding:0}
 .fm .sw{grid-template-columns:repeat(6,1fr);gap:12px 0}.fm .sw .dot{width:32px;justify-self:center}.fm .sw .dot::after{content:'';position:absolute;inset:-6px}
 .tsw{width:44px;height:44px}
 }
@@ -404,28 +408,28 @@ body.side main{margin-right:0}
     <p id="syTxt"></p>
     <div class="acts"><button class="btn p" id="syGo"></button><button class="btn" id="syOff">Déconnecter</button></div>
     <hr>
-    <h2>Sauvegarde</h2>
-    <div class="acts"><button class="btn" id="imBtn">Importer</button><button class="btn" id="exBtn">Exporter</button><button class="btn" id="rcBtn">Recalculer les couleurs</button></div>
-    <hr>
-    <h2>Tags automatiques</h2>
-    <p>Déduits du nom et de la marque. Avec une clé Gemini gratuite (Google AI Studio), l’IA regarde aussi la photo.</p>
-    <label class="cdef">Clé API Gemini · reste sur cet appareil<input id="aiKey" type="password" autocomplete="off" spellcheck="false" placeholder="AIza…"></label>
-    <div class="acts" style="margin-top:10px"><button class="btn" id="tgBtn">Taguer les nouvelles fiches</button><button class="btn" id="tdBtn">Ranger les tags</button></div>
-    <hr>
-    <h2>Titres</h2>
-    <p>Retire hashtags, mentions et liens, et garde l’essentiel en 60 caractères. Le texte complet reste dans la note. Avec ta clé Gemini, l’IA peut aussi titrer les Shorts d’après leur photo ; les nouveaux le sont dès leur arrivée.</p>
-    <div class="acts"><button class="btn" id="taBtn">Titrer les Shorts d’après la photo</button><button class="btn" id="ttBtn">Raccourcir les titres trop longs</button></div>
-    <hr>
-    <p class="thl" style="margin-top:4px">Ordre des fiches</p>
-    <div class="pr seg" id="ordSel" style="padding:0;margin-bottom:14px" role="radiogroup" aria-label="Ordre des fiches"><button type="button" class="pill" data-ord="shuf" role="radio">Aléatoire à chaque ouverture</button><button type="button" class="pill" data-ord="new" role="radio">Récentes d’abord</button></div>
+    <h2>Affichage</h2>
+    <p class="thl" style="margin-top:0">Ordre des fiches</p>
+    <div class="pr seg" id="ordSel" style="padding:0" role="radiogroup" aria-label="Ordre des fiches"><button type="button" class="pill" data-ord="shuf" role="radio">Aléatoire à chaque ouverture</button><button type="button" class="pill" data-ord="new" role="radio">Récentes d’abord</button></div>
     <p class="thl">Accentuation</p>
     <div id="thA" class="th"></div>
     <p class="thl">Fond</p>
     <div id="thL" class="th"></div>
     <hr>
+    <h2>IA Google</h2>
+    <p>Gemini regarde la photo pour proposer des tags, et un titre pour les Shorts. Les nouvelles fiches sont faites à leur arrivée.</p>
+    <div class="aik" id="aiOn" hidden><span>Clé enregistrée sur cet appareil</span><button type="button" class="lnk" id="aiEd" aria-label="Modifier la clé Gemini">Modifier</button></div>
+    <label class="cdef" id="aiW">Clé API Gemini, gratuite sur Google AI Studio · reste sur cet appareil<input id="aiKey" type="password" autocomplete="off" spellcheck="false" placeholder="AIza…"></label>
+    <div class="aig" role="group" aria-labelledby="tgH"><b id="tgH">Tags</b><span id="tgS"></span><button class="btn" id="tgBtn" aria-label="Compléter les tags des nouvelles fiches">Compléter</button><button class="btn" id="tdBtn" aria-label="Ranger les tags" title="Une seule orthographe par tag, sans doublon">Ranger</button></div>
+    <div class="aig" role="group" aria-labelledby="ttH"><b id="ttH">Titres</b><span id="ttS"></span><button class="btn" id="taBtn" aria-label="Titrer les Shorts d’après la photo">D’après la photo</button><button class="btn" id="ttBtn" aria-label="Raccourcir les titres trop longs" title="60 caractères au plus, sans hashtag ni lien">Raccourcir</button></div>
+    <p>Ranger et raccourcir marchent sans clé. L’ancien titre reste dans la note.</p>
+    <hr>
     <h2>Catégories</h2>
     <label class="cdef">Par défaut, depuis « Toutes »<select id="defSel"></select></label>
     <div id="catL" class="cl"></div>
+    <hr>
+    <h2>Sauvegarde</h2>
+    <div class="acts"><button class="btn" id="imBtn">Importer</button><button class="btn" id="exBtn">Exporter</button><button class="btn" id="rcBtn">Recalculer les couleurs</button></div>
     <p id="instHint" hidden><br>Pour l’installer : Partager › Sur l’écran d’accueil.</p>
   </div>
 </dialog>
@@ -443,6 +447,6 @@ body.side main{margin-right:0}
 </dialog>
 <input type="file" id="imFile" accept=".json,application/json" hidden>
 <datalist id="brands"></datalist>
-<script src="app.js?v=72"></script>
+<script src="app.js?v=73"></script>
 </body>
 </html>
